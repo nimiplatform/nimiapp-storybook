@@ -1,55 +1,55 @@
-# Storybook 使用指南
+# Storybook User Guide
 
-欢迎体验 Storybook！这是一款将分支阅读、角色互动与叙事创作融为一体的互动故事应用。你可以在「发现故事」（Play）中亲历内置原创短篇或导入角色卡与世界设定，也可以在「创作间」（Studio）中编排可分享的互动体验，或将一段故事文本改编成多分支作品。
-
----
-
-## 快速开始与连接 Nimi
-
-- **桌面版**：从 Nimi Home 的应用列表打开，自动沿用 Home 当前登录账号。
-- **网页版**：从 [Nimi 应用页](https://nimi.ai/apps/storybook) 或 [Storybook 网页版](https://storybook.nimi.xyz/) 进入，通过 Nimi 官方页面登录并连接此账号的主 Runtime；首次接入该网页来源需要在主 PC 的 Nimi Home（**Settings → Account Security → Remote access**）核对并允许一次。
-- **主机与模型要求**：主 PC 上的 Nimi Home 与 Runtime 需要保持运行。进入应用后，先在侧边栏「设置与 AI」中为本应用选择可用的文本生成（`text.generate`）模型（Local 或 Cloud 路由），再使用 AI 即兴对话、开放式角色交流或文本改编。内置故事的既定分支在连接打开后可直接阅读与选择；缺少可用模型时，AI 操作会明确提示配置问题，不会编造伪造回复。
+Welcome to Storybook—an interactive narrative app that combines branching reading, character interaction, and creator authoring in one place. Experience built-in original stories or import Character Card V2 and lorebooks in **Play**, or craft portable interactive works and adapt narrative text into branching stories in **Studio**.
 
 ---
 
-## 读者指南（发现故事 · Play）
+## Getting Started & Connecting to Nimi
 
-### 1. 书架与导入外部内容
-- **内置原创故事**：首次打开书架即包含三部完整分支短篇——《雾港来信》、《末班车没有终点》和《雨天营业的信件店》，可直接点击翻开阅读。
-- **导入角色卡与世界资料**：点击「导入角色或作品」，支持拖入或粘贴 **Character Card V2（JSON / PNG）**、**Storybook 作品（JSON）** 与 **Lorebook（JSON）**，单文件上限 **8 MiB**（此处导入的是故事与角色内容文件，而非 `.nimiapp` 应用安装包）。如果一张 PNG 角色卡内含多个角色数据块，导入界面会列出各版本供核对选择，并保留角色卡原有字段。
-
-### 2. 分支抉择与 AI 即兴对话
-- **推荐行动与自由交互**：带有分支编排的作品可通过场景下方的情境选项推进剧情；若在当前场景有额外想法，可展开「我想说点别的（AI 即兴对话）」直接与在场角色交流，对话后仍可按选项继续推进。
-- **开放式角色卡体验**：导入普通 Character Card V2 后可直接选择开场白并展开开放式互动，不强求预设章节或固定选项数量。
-
-### 3. 故事线回溯、阅读设置与多结局
-- **故事线与分叉**：阅读时点击顶部「我的故事线」可回看已走过的每个节点，并从任意历史岔路分叉开启新路线，原有经历会保留在「我的足迹」中。
-- **阅读偏好**：点击顶部 `Aa` 可调整正文字号并切换日间 / 夜读模式。选择对剧情走向、变量或结局的影响取决于具体作品的设定。
+- **Desktop App**: Open Storybook from the Nimi Home app library. It automatically uses your active Nimi Home account.
+- **Hosted Web**: Open Storybook from the [Nimi App Storefront](https://nimi.ai/apps/storybook) or [storybook.nimi.xyz](https://storybook.nimi.xyz/), sign in via the official Nimi account page, and connect to your primary PC's Runtime. On first connection from this Web origin, review and approve the source once in Nimi Home on your primary PC (**Settings → Account Security → Remote access**).
+- **Host PC & AI Model Setup**: Keep Nimi Home and Runtime running on your primary PC. Open **Settings & AI** in Storybook's sidebar and select a text generation (`text.generate`) model route—either Local or Cloud—before using AI improvisation, open-ended character chat, or Studio text adaptation. Authored branches in built-in stories remain playable once loaded; if no model is available, AI actions display a clear configuration notice instead of fabricating replies.
 
 ---
 
-## 创作者指南（创作间 · Studio）
+## Reader Guide (Play)
 
-### 1. 新建体验作品
-- 在「创作间」点击「新建体验作品」，可通过左侧可视化表单与右侧实时校验的 Storybook 作品 JSON 编辑器同步编排作品名、简介、创作意图、角色位、默认角色卡与世界资料（Lorebook），并支持导出独立 JSON 文件或另存副本。
+### 1. Story Shelf & Content Import
+- **Curated Original Stories**: Your shelf includes three complete branching short stories out of the box—*Letters from Fog Harbor* (《雾港来信》), *The Last Train Without a Terminus* (《末班车没有终点》), and *The Rainy Day Letter Shop* (《雨天营业的信件店》).
+- **Import Characters & Worlds**: Select **Import Character or Work** to drop or paste **Character Card V2 (JSON / PNG)**, **Storybook works (JSON)**, and **Lorebooks (JSON)** up to **8 MiB** per file (these are story and character content files, not `.nimiapp` app installers). When a PNG contains multiple embedded character payloads, Storybook lets you inspect and choose which version to import while preserving original card fields.
 
-### 2. 从叙事文本改编
-- 点击「从叙事文本改编」，粘贴或导入不超过 **8,000 字** 的 `.txt` / `.md` 文本（也可从内置灵感种子开始）并选择改编方向。
-- AI 会先提炼故事简介、世界背景、玩家身份、核心两难、叙述风格与角色阵容供创作者逐项审阅和修改；确认设定后，再生成完整分支章节并执行连贯性检查。
-- 在项目工作台可切换「故事设定」「分支与试玩」「高级编辑」「创作记忆」，检查场景连通性、填写优化意见迭代修改、放上书架试玩或导出 `.storybook.json`。
+### 2. Branching Choices & AI Improvisation
+- **Guided Choices & Free-Text Input**: Authored stories advance through contextual scene choices. Whenever you want to ask an off-script question or speak freely to the character in scene, expand the **AI Improvisation** input; after the character responds, the scene's choices remain ready to move the plot forward.
+- **Direct Character Card Play**: Plain Character Card V2 files support immediate open-ended conversation and alternate greetings without requiring chapters or a Storybook Bible.
 
----
-
-## 数据去向与隐私
-
-- **主 PC 私有存储**：所有未发布的创作草稿、导入的角色卡与世界资料、游玩存档及对话记录均通过 Nimi 保存于当前账号、本应用专属的主 PC Runtime 存储中，不会写入外部 LocalAgent 的共享记忆。
-- **AI 路由与导出边界**：AI 请求严格遵循你在「设置与 AI」中选定的 Local 或 Cloud 路由；使用 Cloud 路由时，仅将当前回合所需的设定与对话上下文发送给所选服务商。导出 JSON 为用户显式触发的本地操作。
+### 3. Timeline Forking, Reading Comfort & Endings
+- **Rewind & Branch**: Open **My Storyline** in the reader header to review every checkpoint you passed and fork onto an alternate path; earlier journeys remain saved under **My Footprints**.
+- **Reading Controls**: Use the `Aa` control to adjust font size and toggle Day / Night reading mode. How choices affect variables, relationships, or endings depends on each work's authored rules.
 
 ---
 
-## 当前限制与获取帮助
+## Creator Guide (Studio)
 
-- **阶段与界面语言**：Storybook 处于 Pre-Alpha 阶段；当前应用内界面语言为简体中文（商店介绍与使用指南提供中英双语）。
-- **外部链接边界**：桌面受管容器仅在系统默认浏览器中打开安全的 `https://` 外部网页链接，正文中的明文 `http://` 地址会降级为纯文本展示。
-- **断线与未保存编辑**：连接断开后可继续阅读当前页面已打开的内容，但保存、导入和 AI 生成需要重新建立连接。未保存编辑仅停留在当前页面，退出账号或关闭标签页可能丢失，请及时保存；重新连接后不会自动重发中断的 AI 请求。
-- **源码与问题反馈**：访问 [Storybook 开源仓库](https://github.com/nimiplatform/nimiapp-storybook) 或前往 [GitHub Issues 反馈问题](https://github.com/nimiplatform/nimiapp-storybook/issues)。
+### 1. Build Standalone Works
+- Select **New Experience Work** in Studio to author a portable Storybook work using a guided form paired with a live-validated JSON definition editor. Configure title, summary, creative direction, role slots, default character cards, and lorebooks, then save to your shelf or export as standalone JSON.
+
+### 2. Adapt Narrative Text into Branching Stories
+- Select **Adapt from Narrative Text** to paste or import a `.txt` or `.md` excerpt up to **8,000 characters** (or start from built-in story seeds) and pick a narrative direction.
+- AI drafts an editable story foundation—title, premise, world background, player perspective, core tension, narrative voice, and character cast—for your review. Once you approve the foundation, Storybook generates a branching chapter and runs a continuity pass.
+- Inside the project workbench, switch across **Story Setup**, **Branches & Playtest**, **Advanced Editor**, and **Creative Memory** to inspect scene reachability, refine continuity with revision notes, publish to your local Play shelf, or export `.storybook.json`.
+
+---
+
+## Data Handling & Privacy
+
+- **Private Storage on Your Primary PC**: Unpublished drafts, imported character cards and lorebooks, saved runs, and dialogue transcripts are stored in Nimi App private storage scoped to your account and Storybook on your primary PC. They are never mixed into shared LocalAgent memory.
+- **AI Routing & Explicit Export**: AI calls follow the Local or Cloud route you select in **Settings & AI**. When using a Cloud route, only the story and dialogue context required for that turn is sent to your chosen provider. Exporting a JSON file is always an explicit user action.
+
+---
+
+## Current Limitations & Help
+
+- **Pre-Alpha & In-App UI Language**: Storybook is in Pre-Alpha. The in-app interface is currently presented in Simplified Chinese, while storefront metadata and user documentation are provided in both Chinese and English.
+- **External Link Policy**: Inside the desktop managed carrier, only validated `https://` links open in your system browser; plaintext `http://` links in story prose render as plain text.
+- **Disconnects & Unsaved Edits**: If the connection drops, content already open on the page remains readable, while saving, importing, and AI generation require an active connection. Unsaved edits stay only on the current page and can be lost if you sign out or close the tab; reconnecting never auto-replays interrupted AI requests.
+- **Source & Support**: Visit the [Storybook repository](https://github.com/nimiplatform/nimiapp-storybook) or report issues on [GitHub Issues](https://github.com/nimiplatform/nimiapp-storybook/issues).
