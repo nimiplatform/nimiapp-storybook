@@ -16,27 +16,35 @@ function appConfig(route = 'local') {
       requiredFeatures: [],
       route: route === 'local'
         ? { oneofKind: 'local', local: {} }
-        : {
-            oneofKind: 'cloud',
-            cloud: {
-              implementation: {
-                implementationId: 'runtime-catalog-entry',
-                driverId: 'runtime-driver',
-                driverDialect: 'runtime-dialect',
+        : route === 'external'
+          ? {
+              oneofKind: 'external',
+              external: {
+                executorRef: 'exec-local',
+                targetRef: 'target-local',
               },
-              providerModelTarget: { fields: {} },
+            }
+          : {
+              oneofKind: 'cloud',
+              cloud: {
+                connectorRef: 'connector-cloud',
+                target: {
+                  modelId: 'runtime-catalog-entry',
+                },
+              },
             },
-          },
     }],
   };
 }
 
-test('Storybook dispatches exact bounded synchronous text input through App Access', async () => {
-  let observed;
+test('Storybook dispatches exact bounded synchronous text input through App Access with main slot selection', async () => {
+  let observedSpec;
+  let observedOptions;
   const client = {
-    aiConfig: { async get() { return appConfig(); }, async overwrite() { throw new Error('not used'); } },
-    ai: { scenario: { async execute(input) {
-      observed = input;
+    aiConfig: { async get() { return { config: appConfig(), revision: '1', effectiveSelections: [] }; }, async overwrite() { throw new Error('not used'); } },
+    ai: { scenario: { async execute(input, options) {
+      observedSpec = input;
+      observedOptions = options;
       return { output: { type: 'text-generate', items: [{ type: 'text', text: '候选文本' }], finishReason: 'stop' }, traceId: 'trace-1' };
     } } },
   };
@@ -50,16 +58,33 @@ test('Storybook dispatches exact bounded synchronous text input through App Acce
   assert.equal(result.text, '候选文本');
   assert.equal(result.route, 'local');
   assert.equal(result.traceId, 'trace-1');
-  assert.deepEqual(observed.messages, [
+  assert.deepEqual(observedOptions, { selection: { slotId: 'main' } });
+  assert.deepEqual(observedSpec.messages, [
     { role: 'system', text: '仅依据事实生成。' },
     { role: 'user', text: '场景事实' },
   ]);
   assert.deepEqual(
-    { temperature: observed.temperature, topP: observed.topP, maxTokens: observed.maxTokens },
+    { temperature: observedSpec.temperature, topP: observedSpec.topP, maxTokens: observedSpec.maxTokens },
     { temperature: undefined, topP: undefined, maxTokens: undefined },
   );
-  assert.equal(observed.type, 'text-generate');
-  for (const field of ['temperature', 'topP', 'maxTokens']) assert.equal(Object.hasOwn(observed, field), false);
+  assert.equal(observedSpec.type, 'text-generate');
+  for (const field of ['temperature', 'topP', 'maxTokens']) assert.equal(Object.hasOwn(observedSpec, field), false);
+});
+
+test('Storybook accepts external local-service route intent for main slot execution', async () => {
+  const client = {
+    ai: { scenario: { async execute(_spec, options) {
+      assert.deepEqual(options, { selection: { slotId: 'main' } });
+      return { output: { type: 'text-generate', items: [{ type: 'text', text: '本地服务响应' }], finishReason: 'stop' }, traceId: 'trace-ext' };
+    } } },
+  };
+  const result = await invokeStorybookText(client, {
+    prompt: '场景事实',
+    surfaceId: 'nimi.storybook.play.scene',
+  }, appConfig('external'));
+  assert.equal(result.ok, true);
+  assert.equal(result.route, 'external');
+  assert.equal(result.text, '本地服务响应');
 });
 
 test('Storybook enforces App Access text byte and token bounds before dispatch', () => {
@@ -83,7 +108,7 @@ test('Storybook enforces App Access text byte and token bounds before dispatch',
 test('unconfigured text and image generation fail closed without dispatch', async () => {
   let dispatched = false;
   const client = {
-    aiConfig: { async get() { return appConfig(); }, async overwrite() { throw new Error('not used'); } },
+    aiConfig: { async get() { return { config: appConfig(), revision: '1', effectiveSelections: [] }; }, async overwrite() { throw new Error('not used'); } },
     ai: { scenario: { async execute() { dispatched = true; throw new Error('must not run'); } } },
   };
   const text = await invokeStorybookText(client, {
@@ -127,8 +152,10 @@ test('experience prompts preserve V2 post-history placement within the protected
 
 test('ordered system messages pass the real SDK execute validator without reordering or adding defaults', async () => {
   let submitted;
-  const ai = createNimiLocalAppAIConsumptionClient({ scenario: { async execute(spec) {
+  let submittedOptions;
+  const ai = createNimiLocalAppAIConsumptionClient({ scenario: { async execute(spec, options) {
     submitted = spec;
+    submittedOptions = options;
     return { output: { type: 'text-generate', items: [
       { type: 'reasoning-continuity', carrier: { kind: 'test.opaque', version: 1, payload: [1, 2] } },
       { type: 'text', text: 'A complete reply.' },
@@ -140,6 +167,7 @@ test('ordered system messages pass the real SDK execute validator without reorde
   assert.equal(result.text, 'A complete reply.');
   assert.deepEqual(submitted.messages, messages);
   assert.deepEqual(Object.keys(submitted).sort(), ['messages', 'type']);
+  assert.deepEqual(submittedOptions?.selection, { slotId: 'main' });
 });
 
 test('explicit zero sampling and token settings are preserved rather than replaced by App defaults', async () => {

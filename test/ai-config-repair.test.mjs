@@ -20,15 +20,19 @@ test('Storybook has no renderer-owned AIConfig persistence or automatic migratio
   assert.doesNotMatch(source, /localStorage|indexedDB|quarantine|LegacyStorage/);
 });
 
-test('Storybook reads and whole-overwrites Runtime-owned portable App AIConfig', async () => {
+test('Storybook reads and whole-overwrites Runtime-owned portable App AIConfig for main slot', async () => {
   let current = appConfig();
-  let revision = 'revision-1';
+  let revision = '1';
   const client = {
-    async get() { return { config: current, revision, effectiveSelections: [] }; },
-    async overwrite({ capabilities, expectedRevision }) {
+    async get(query) {
+      assert.deepEqual(query, { slotId: 'main' });
+      return { config: current, revision, effectiveSelections: [] };
+    },
+    async overwrite({ slotId, capabilities, expectedRevision }) {
+      assert.equal(slotId, 'main');
       assert.equal(expectedRevision, revision);
       current = appConfig([...capabilities]);
-      revision = 'revision-2';
+      revision = '2';
       return { outcome: 'committed', config: current, revision };
     },
   };
@@ -50,7 +54,7 @@ test('Storybook reads and whole-overwrites Runtime-owned portable App AIConfig',
 test('Storybook rejects a mismatched Runtime App AIConfig owner', async () => {
   const client = {
     async get() {
-      return { config: { owner: { owner: { oneofKind: 'app', app: { appId: 'app.other' } } }, capabilities: [] }, revision: 'revision-1', effectiveSelections: [] };
+      return { config: { owner: { owner: { oneofKind: 'app', app: { appId: 'app.other' } } }, capabilities: [] }, revision: '1', effectiveSelections: [] };
     },
     async overwrite() { throw new Error('not used'); },
   };
@@ -59,10 +63,11 @@ test('Storybook rejects a mismatched Runtime App AIConfig owner', async () => {
 
 test('Storybook accepts an unconfigured Runtime snapshot and preserves Runtime conflict rejection', async () => {
   const client = {
-    async get() { return { config: null, revision: 'revision-1', effectiveSelections: [] }; },
+    async get() { return { config: null, revision: '1', effectiveSelections: [] }; },
     async overwrite(input) {
-      assert.equal(input.expectedRevision, 'revision-1');
-      return { outcome: 'conflict', config: appConfig(), revision: 'revision-2', reasonCode: 'AI_CONFIG_REVISION_CONFLICT' };
+      assert.equal(input.slotId, 'main');
+      assert.equal(input.expectedRevision, '1');
+      return { outcome: 'conflict', config: appConfig(), revision: '2', reasonCode: 'AI_CONFIG_REVISION_CONFLICT' };
     },
   };
   assert.equal(await loadStorybookAIConfig(client), null);

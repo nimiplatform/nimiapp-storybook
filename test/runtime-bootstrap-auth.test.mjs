@@ -26,22 +26,26 @@ function sourceText(relativeRoot) {
 
 const PACKAGE = JSON.parse(read('package.json'));
 const MANIFEST = read('nimi.app.yaml');
-const BUILD_PROFILE = read('.nimi/config/build-profile.yaml');
+const INDEX_HTML = read('index.html');
 const BOOTSTRAP_SOURCE = read('src/shell/mount-storybook.tsx');
 const CLIENT_SOURCE = read('src/shell/infra/storybook-nimi-client.ts');
 const AUTH_GATE_SOURCE = read('src/shell/app-shell/auth-provider.tsx');
+const MODEL_CONFIG_SOURCE = read('src/shell/ai/storybook-ai-model-config-section.tsx');
 const RUNTIME_PLATFORM_SOURCE = read('src/shell/auth/runtime-platform.ts');
 const RUNTIME_AI_SOURCE = read('src/storybook/ai/storybook-runtime-invokers.ts');
 const ALL_ACTIVE_SOURCE = sourceText('src');
 
-test('Storybook uses one canonical app id across manifest and managed-web carrier', () => {
+test('Storybook uses one canonical app id across v2 manifest and managed-web + web carriers', () => {
   assert.equal(STORYBOOK_APP_ID, 'nimi.storybook');
   assert.equal(STORYBOOK_RUNTIME_APP_ID, STORYBOOK_APP_ID);
+  assert.match(MANIFEST, /^schema_version: 2$/m);
   assert.match(MANIFEST, /^app_id: nimi\.storybook$/m);
+  assert.match(MANIFEST, /^carriers:\s*\n  - managed-web\s*\n  - web$/m);
+  assert.match(MANIFEST, /^surface_tone: light$/m);
+  assert.match(MANIFEST, /^storage_policy:\s*\n  kind: nimi-mediated-default$/m);
+  assert.match(MANIFEST, /^ai_slots:\s*\n  - slot_id: main\s*\n    capability_contract: text\.generate$/m);
   assert.equal(existsSync(path.join(APP_ROOT, 'src-electron')), false);
-  assert.match(BUILD_PROFILE, /^build_profile_ref: managed-web-pnpm-vite$/m);
-  assert.match(BUILD_PROFILE, /^\s+desktop-universal:$/m);
-  assert.match(BUILD_PROFILE, /^\s+payload_path: dist\/renderer$/m);
+  assert.equal(existsSync(path.join(APP_ROOT, '.nimi/config/build-profile.yaml')), false);
 });
 
 test('official development path uses Desktop-supervised managed-web carrier with no app-owned Electron host', () => {
@@ -57,12 +61,18 @@ test('official development path uses Desktop-supervised managed-web carrier with
   assert.match(MANIFEST, /title_bar_style: native/);
 });
 
-test('platform entries delegate identity and connection to the installed Kit', () => {
-  assert.match(read('src/main.tsx'), /createDesktopNimiAppSession/);
+test('platform entries delegate identity, connection, and model drawer to host-injected nimi-shell', () => {
+  assert.match(INDEX_HTML, /<nimi-shell><\/nimi-shell>/);
   assert.match(read('src/main.tsx'), /configureStorybookExternalLinkProtocols\(\['https:'\]\)/);
-  assert.match(read('src/main.web.tsx'), /createWebNimiAppSession/);
+  assert.match(read('src/main.tsx'), /mountStorybook/);
+  assert.match(read('src/main.web.tsx'), /mountStorybook/);
   assert.doesNotMatch(CLIENT_SOURCE, /createNimiClient|auth\.status|fetch\(/);
-  assert.match(BOOTSTRAP_SOURCE, /NimiAppAccessGate/);
+  assert.match(BOOTSTRAP_SOURCE, /waitForNimiShell/);
+  assert.match(MODEL_CONFIG_SOURCE, /<nimi-model-pill slot-id="main"/);
+  assert.match(MODEL_CONFIG_SOURCE, /openModelDrawer\('main'\)/);
+  assert.match(AUTH_GATE_SOURCE, /<nimi-status-pill/);
+  assert.doesNotMatch(ALL_ACTIVE_SOURCE, /@nimiplatform\/app-shell\/runtime/);
+  assert.doesNotMatch(ALL_ACTIVE_SOURCE, /@nimiplatform\/kit\/auth\/app|@nimiplatform\/kit\/core\/app-session/);
   assert.doesNotMatch(ALL_ACTIVE_SOURCE, /prepareRuntimeClientLogin|completeRuntimeClientLogin/);
 });
 
@@ -76,16 +86,21 @@ test('active source contains no app registration, credential custody, self-autho
     /token\.secret/,
     /RuntimeAccountBrowserBroker/,
     /DesktopShellAuthPage/,
+    /NimiAppAccessGate/,
+    /NimiAppSessionProvider/,
+    /NimiAccountControl/,
+    /ModelConfigAIConfigSurface/,
   ]) {
     assert.doesNotMatch(ALL_ACTIVE_SOURCE, retired);
   }
 });
 
-test('authenticated Storybook uses the admitted protected text and AIConfig carrier only', () => {
+test('authenticated Storybook uses the admitted protected text and AIConfig carrier with main slot selection', () => {
   assert.match(RUNTIME_PLATFORM_SOURCE, /status: 'ready'/);
-  assert.match(RUNTIME_PLATFORM_SOURCE, /state.runtime.scope.client/);
+  assert.match(RUNTIME_PLATFORM_SOURCE, /state\.runtime\.scope\.client/);
   assert.match(RUNTIME_AI_SOURCE, /client\.ai\.scenario\.execute/);
-  assert.match(RUNTIME_AI_SOURCE, /loadStorybookAIConfig\(client\.aiConfig\)/);
+  assert.match(RUNTIME_AI_SOURCE, /selection:\s*\{\s*slotId:\s*STORYBOOK_MAIN_AI_SLOT_ID\s*\}/);
+  assert.match(RUNTIME_AI_SOURCE, /loadStorybookAIConfig\(client\.aiConfig,\s*STORYBOOK_MAIN_AI_SLOT_ID\)/);
   assert.doesNotMatch(RUNTIME_AI_SOURCE, /client\.runtime|client\.features|createNimiRuntimeAIModel/);
 });
 
@@ -96,6 +111,6 @@ test('Storybook resolves portable capability intent without app-owned binding cu
 });
 
 test('session loss offers the shared connection action without exiting the app', () => {
-  assert.match(AUTH_GATE_SOURCE, /session.connectRuntime\(\)/);
+  assert.match(AUTH_GATE_SOURCE, /session\.connectRuntime\(\)/);
   assert.doesNotMatch(BOOTSTRAP_SOURCE, /app\.quit|window\.close/);
 });

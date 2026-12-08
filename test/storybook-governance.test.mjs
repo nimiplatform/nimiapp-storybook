@@ -1,15 +1,25 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 
-function read(path) {
-  return readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const root = path.resolve(import.meta.dirname, '..');
+
+function read(relPath) {
+  return readFileSync(path.join(root, relPath), 'utf8');
 }
 
-test('storybook repository exposes nimicoding governance and product authority', () => {
+test('storybook repository exposes nimicoding governance, v2 manifest, and product authority', () => {
   assert.match(read('.nimi/methodology/authority-authoring.yaml'), /nimicoding\.authority\/v2/);
-  assert.match(read('.nimi/config/app-identity.yaml'), /app_id: nimi\.storybook/);
-  assert.match(read('.nimi/config/build-profile.yaml'), /build_command: pnpm run build/);
+  const manifest = read('nimi.app.yaml');
+  assert.match(manifest, /^schema_version: 2$/m);
+  assert.match(manifest, /^app_id: nimi\.storybook$/m);
+  assert.match(manifest, /^carriers:/m);
+  assert.equal(existsSync(path.join(root, 'NIMI_APP.md')), true);
+  assert.equal(existsSync(path.join(root, 'NIMI_APP.zh.md')), true);
+  assert.equal(existsSync(path.join(root, 'NIMI_APP.en.md')), false);
+  assert.equal(existsSync(path.join(root, '.nimi/config/app-identity.yaml')), false);
+  assert.equal(existsSync(path.join(root, '.nimi/config/build-profile.yaml')), false);
   assert.match(
     read('.nimi/spec/storybook/canonical/product.authority.yaml'),
     /rule\.storybook\.product\.r001/,
