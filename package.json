@@ -41,8 +41,9 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "zustand": "^5.0.13",
-    "@nimiplatform/sdk": "^0.24.0-rc.10",
-    "@nimiplatform/kit": "^0.24.0-rc.16"
+    "@nimiplatform/sdk": "^0.24.0-rc.20",
+    "@nimiplatform/app-shell": "^0.24.0-rc.32",
+    "@nimiplatform/kit": "^0.24.0-rc.32"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -58,8 +59,8 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.59.4",
     "vite": "^8.3.8",
-    "@nimiplatform/app-tools": "^0.16.0-rc.13",
-    "@nimiplatform/nimi-coding": "0.7.0"
+    "@nimiplatform/app-tools": "^0.16.0-rc.37",
+    "@nimiplatform/nimi-coding": "0.7.1"
   },
   "author": "Nimi Team",
   "license": "Apache-2.0"
