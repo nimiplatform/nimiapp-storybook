@@ -1,7 +1,5 @@
 @import '@nimiplatform/kit/ui/styles.css';
 @import '@nimiplatform/kit/ui/themes/light.css';
-@import '@nimiplatform/kit/ui/themes/nimi-accent.css';
-@import '@nimiplatform/kit/auth/styles.css';
 @import 'tailwindcss';
 @source "../node_modules/@nimiplatform/kit/dist/**/*.{js,mjs}";
 
@@ -31,6 +29,7 @@ body,
   min-width: 320px;
   height: 100%;
 }
+html,
 body {
   background: var(--sb-paper);
   color: var(--sb-ink);
@@ -217,7 +216,16 @@ button:disabled:hover {
 }
 .sb-sidebar-bottom {
   border-top: 1px solid #dddfd3;
-  padding-top: 19px;
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sb-shell-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 6px 0;
 }
 .sb-settings-link {
   display: flex;
@@ -821,6 +829,46 @@ button:disabled:hover {
 .sb-ai-model-config {
   padding: 0;
   min-width: 0;
+}
+.sb-ai-slot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  border: 1px solid #e0e3d7;
+  background: #fbfbf7;
+  padding: 20px 22px;
+  border-radius: 10px;
+}
+.sb-ai-slot-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.sb-ai-slot-card__head h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: #2f3d2c;
+}
+.sb-ai-slot-card__head p {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #7c8673;
+  margin: 4px 0 0;
+}
+.sb-ai-slot-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 12px;
+  color: #5b6754;
+}
+.sb-ai-slot-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
 .sb-upload {
   position: relative;

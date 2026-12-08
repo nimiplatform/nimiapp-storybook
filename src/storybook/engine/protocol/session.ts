@@ -28,7 +28,7 @@ export type GenerationAttempt = {
   status: 'running' | 'succeeded' | 'failed' | 'unavailable' | 'cancelled';
   outputs: Record<string, ContentPart[]>; createdAt: string; completedAt?: string;
   inputRefs: string[]; message?: string; reason?: string;
-  provenance?: { traceId: string; route: 'local' | 'cloud'; configHash: string };
+  provenance?: { traceId: string; route: 'local' | 'cloud' | 'external'; configHash: string };
   context?: { activatedLore: string[]; omittedTurns: number; estimatedLoreTokens: number };
 };
 export type ExperienceCheckpoint = {

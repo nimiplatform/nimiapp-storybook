@@ -1,11 +1,11 @@
-import { useNimiAppSession } from '@nimiplatform/kit/auth/app';
+import { useStorybookShell } from '../../../shell/app-shell/use-storybook-shell.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { nativeMediaPath, openStorybookMedia } from '../../../shell/infra/storybook-media-storage.js';
 import { safeMediaUri } from '../../engine/protocol/validate.js';
 
 // @nimi-authority: rule.storybook.protocol.r007
 export function useMediaUrl(uri?: string): { url?: string; error?: string; reload: () => void; native: boolean } {
-  const { snapshot } = useNimiAppSession();
+  const { snapshot } = useStorybookShell();
   const lastConnection = useRef<string | undefined>(undefined);
   if (snapshot.runtime.status === 'connected') lastConnection.current = snapshot.runtime.scope.viewKey;
   const connectionKey = lastConnection.current;

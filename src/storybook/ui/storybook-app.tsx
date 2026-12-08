@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNimiAppSession } from '@nimiplatform/kit/auth/app';
+import { useStorybookShell } from '../../shell/app-shell/use-storybook-shell.js';
 import './protocol/protocol.css';
 import { BookOpen, Compass, Feather, Footprints, Settings2, X, ArrowUpRight } from 'lucide-react';
 import { StorybookAiModelConfigSection } from '../../shell/ai/storybook-ai-model-config-section.js';
@@ -41,7 +41,7 @@ type StudioView =
 export function StorybookApp() {
   const [contentReady, setContentReady] = useState(false);
   const [contentError, setContentError] = useState('');
-  const { snapshot } = useNimiAppSession();
+  const { snapshot } = useStorybookShell();
   const scope = snapshot.runtime.status === 'connected' ? snapshot.runtime.scope : undefined;
   const storage = useMemo(() => scope ? createStorybookFileBackend() : undefined, [scope]);
   const openContent = useCallback(() => {
@@ -134,6 +134,10 @@ export function StorybookApp() {
             <BookOpen size={22} strokeWidth={1} />
           </div>
           <div className="sb-sidebar-bottom">
+            <div className="sb-shell-controls">
+              <nimi-model-pill slot-id="main" />
+              <nimi-status-pill variant="compact" align="start" />
+            </div>
             <button className="sb-settings-link" onClick={openSettings}>
               <Settings2 size={18} />
               设置与 AI

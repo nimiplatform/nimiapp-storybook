@@ -8,7 +8,7 @@ export type GenerationRunKind =
 
 export type GenerationProvenance = {
   at: string;
-  route?: 'local' | 'cloud';
+  route?: 'local' | 'cloud' | 'external';
   /** Portable App AIConfig fingerprint; provider/model identity is Runtime-owned. */
   configHash?: string;
   traceId?: string;

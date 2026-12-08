@@ -1,8 +1,11 @@
 import type { NimiPortableAppAIConfig, NimiPortableAppAIConfigIntent } from '@nimiplatform/sdk/ai';
 import { runtimeAIConfigStructToJson } from '@nimiplatform/sdk/ai';
-import type { NimiLocalAppTextTurnInput } from '@nimiplatform/sdk/app';
+import type { NimiLocalAppTextTurnSpecInput } from '@nimiplatform/sdk/app';
 import type { StorybookRuntimePlatformClient } from '../../shell/auth/runtime-platform.js';
-import { STORYBOOK_TEXT_GENERATE_CAPABILITY_ID } from '../../shell/ai/storybook-ai-requirements.ts';
+import {
+  STORYBOOK_MAIN_AI_SLOT_ID,
+  STORYBOOK_TEXT_GENERATE_CAPABILITY_ID,
+} from '../../shell/ai/storybook-ai-requirements.ts';
 import { loadStorybookAIConfig, versionStorybookAIConfig } from './storybook-ai-config-store.ts';
 import {
   storybookAIUnavailable,
@@ -24,13 +27,15 @@ const REGISTERED_TEXT_SURFACES = new Set([
   'nimi.storybook.play.experience',
 ]);
 
+export type StorybookTextRoute = 'local' | 'cloud' | 'external';
+
 export type StorybookTextResult =
   | {
       ok: true;
       capability: 'text.generate';
       text: string;
       finishReason: string;
-      route: 'local' | 'cloud';
+      route: StorybookTextRoute;
       configHash: string;
       traceId: string;
     }
@@ -40,7 +45,7 @@ export type StorybookImageResult = StorybookAIUnavailable;
 
 type ResolvedTextIntent = {
   readonly intent: NimiPortableAppAIConfigIntent;
-  readonly route: 'local' | 'cloud';
+  readonly route: StorybookTextRoute;
   readonly configHash: string;
   readonly temperature?: number;
   readonly topP?: number;
@@ -53,7 +58,12 @@ export function resolveStorybookTextIntent(
   const intent = config?.capabilities.find(
     (entry) => entry.capabilityContract === STORYBOOK_TEXT_GENERATE_CAPABILITY_ID,
   );
-  if (!intent || (intent.route.oneofKind !== 'local' && intent.route.oneofKind !== 'cloud')) {
+  if (
+    !intent
+    || (intent.route.oneofKind !== 'local'
+      && intent.route.oneofKind !== 'cloud'
+      && intent.route.oneofKind !== 'external')
+  ) {
     return storybookAIUnavailable(
       'text.generate',
       'ai-binding-missing',
@@ -82,24 +92,31 @@ export function buildStorybookTextInput(input: {
   readonly temperature?: number;
   readonly topP?: number;
   readonly maxTokens?: number;
-}): NimiLocalAppTextTurnInput {
-  if (input.messages && (input.prompt !== undefined || input.directive !== undefined || input.context !== undefined)) throw inputError('Explicit messages cannot be mixed with prompt fields.');
+}): NimiLocalAppTextTurnSpecInput {
+  if (input.messages && (input.prompt !== undefined || input.directive !== undefined || input.context !== undefined)) {
+    throw inputError('Explicit messages cannot be mixed with prompt fields.');
+  }
   const prompt = input.messages ? '' : exactText(input.prompt, 'Text generation prompt');
   const directive =
     input.directive === undefined ? '' : exactText(input.directive, 'Text generation directive');
-  const messages = input.messages ? input.messages.map(message => {
-    if (!['system', 'user'].includes(message.role)) throw inputError('Unsupported App Access message role.');
-    return { role: message.role, text: exactText(message.text, 'Experience message') };
-  }) : [
-    ...(directive ? [{ role: 'system' as const, text: directive }] : []),
-    ...(input.context ?? []).map((text) => ({
-      role: 'user' as const,
-      text: exactText(text, 'Story context'),
-    })),
-    { role: 'user' as const, text: prompt },
-  ];
-  if (messages.length === 0 || messages.length > MAX_MESSAGES)
+  const messages = input.messages
+    ? input.messages.map((message) => {
+        if (!['system', 'user'].includes(message.role)) {
+          throw inputError('Unsupported App Access message role.');
+        }
+        return { role: message.role, text: exactText(message.text, 'Experience message') };
+      })
+    : [
+        ...(directive ? [{ role: 'system' as const, text: directive }] : []),
+        ...(input.context ?? []).map((text) => ({
+          role: 'user' as const,
+          text: exactText(text, 'Story context'),
+        })),
+        { role: 'user' as const, text: prompt },
+      ];
+  if (messages.length === 0 || messages.length > MAX_MESSAGES) {
     throw inputError('Text candidate message count exceeds the App Access bound.');
+  }
   let totalBytes = 0;
   for (const message of messages) {
     const bytes = utf8Bytes(message.text);
@@ -145,7 +162,9 @@ export async function invokeStorybookText(
   try {
     input.signal?.throwIfAborted();
     const resolved = resolveStorybookTextIntent(
-      config === undefined ? await loadStorybookAIConfig(client.aiConfig) : config,
+      config === undefined
+        ? await loadStorybookAIConfig(client.aiConfig, STORYBOOK_MAIN_AI_SLOT_ID)
+        : config,
     );
     if ('ok' in resolved) return resolved;
     input.signal?.throwIfAborted();
@@ -159,23 +178,38 @@ export async function invokeStorybookText(
       maxTokens: input.maxTokens ?? resolved.maxTokens,
     });
     // @nimi-authority: rule.storybook.runtime-ai.r004
-    // Full SYNC text preserves every authored system-message position. The
-    // narrow candidate operation admits only one prefix system message.
-    const result = await client.ai.scenario.execute({ type: 'text-generate', ...request },
-      input.signal ? { signal: input.signal } : undefined);
+    // Full SYNC text preserves every authored system-message position.
+    const result = await client.ai.scenario.execute(
+      { type: 'text-generate', ...request },
+      {
+        selection: { slotId: STORYBOOK_MAIN_AI_SLOT_ID },
+        ...(input.signal ? { signal: input.signal } : {}),
+      },
+    );
     input.signal?.throwIfAborted();
-    if (!('type' in result.output) || result.output.type !== 'text-generate'
-      || result.output.items.some(item => item.type === 'tool-call')) throw new Error('STORYBOOK_TEXT_OUTPUT_INVALID');
+    if (
+      !('type' in result.output)
+      || result.output.type !== 'text-generate'
+      || result.output.items.some((item) => item.type === 'tool-call')
+    ) {
+      throw new Error('STORYBOOK_TEXT_OUTPUT_INVALID');
+    }
     const output = result.output;
     // Storybook submits App history as labelled source data, not model-turn
     // continuation. Valid opaque items do not become displayed narrative text.
-    const text = output.items.filter(item => item.type === 'text').map(item => item.text).join('');
+    const text = output.items
+      .filter((item) => item.type === 'text')
+      .map((item) => item.text)
+      .join('');
     if (!text.trim() || output.finishReason !== 'stop') {
       return storybookAIUnavailable(
         'text.generate',
         'runtime-call-failed',
-        output.finishReason === 'content-filter' ? 'AI 输出被过滤，请调整输入后重试。'
-          : text.trim() ? 'AI 输出未完整结束，请重试或缩短原文。' : 'AI 没有返回内容，请重试。',
+        output.finishReason === 'content-filter'
+          ? 'AI 输出被过滤，请调整输入后重试。'
+          : text.trim()
+            ? 'AI 输出未完整结束，请重试或缩短原文。'
+            : 'AI 没有返回内容，请重试。',
       );
     }
     return {
@@ -252,9 +286,16 @@ function exactText(value: unknown, field: string): string {
   return value;
 }
 
-function optionalNumber(value: unknown, minimum: number, maximum: number, field: string): number | undefined {
+function optionalNumber(
+  value: unknown,
+  minimum: number,
+  maximum: number,
+  field: string,
+): number | undefined {
   if (value === undefined) return undefined;
-  if (typeof value !== 'number' || !Number.isFinite(value) || value < minimum || value > maximum) throw inputError(`Explicit ${field} is outside the text-generation limits.`);
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < minimum || value > maximum) {
+    throw inputError(`Explicit ${field} is outside the text-generation limits.`);
+  }
   return value;
 }
 
@@ -265,7 +306,9 @@ function optionalInteger(
   field: string,
 ): number | undefined {
   if (value === undefined) return undefined;
-  if (!Number.isSafeInteger(value) || Number(value) < minimum || Number(value) > maximum) throw inputError(`Explicit ${field} is outside the text-generation limits.`);
+  if (!Number.isSafeInteger(value) || Number(value) < minimum || Number(value) > maximum) {
+    throw inputError(`Explicit ${field} is outside the text-generation limits.`);
+  }
   return Number(value);
 }
 

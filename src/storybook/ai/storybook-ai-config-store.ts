@@ -4,15 +4,17 @@ import type {
 } from '@nimiplatform/sdk/ai';
 import type { NimiLocalAppAIConfigClient } from '@nimiplatform/sdk/app';
 import { STORYBOOK_APP_ID } from '../../contracts/app-identity.ts';
+import { STORYBOOK_MAIN_AI_SLOT_ID } from '../../shell/ai/storybook-ai-requirements.ts';
 import { getStorybookNimiClient } from '../../shell/infra/storybook-nimi-client.ts';
 
 export type StorybookAIConfigClient = Pick<NimiLocalAppAIConfigClient, 'get' | 'overwrite'>;
 
 export async function loadStorybookAIConfig(
   client: StorybookAIConfigClient = getStorybookNimiClient().aiConfig,
+  slotId: string = STORYBOOK_MAIN_AI_SLOT_ID,
 ): Promise<NimiPortableAppAIConfig | null> {
   try {
-    const snapshot = await client.get();
+    const snapshot = await client.get({ slotId });
     return snapshot.config ? requireStorybookAIConfigOwner(snapshot.config) : null;
   } catch (error) {
     if (isAIConfigNotFound(error)) return null;
@@ -25,10 +27,12 @@ export async function overwriteStorybookAIConfig(
   options: {
     readonly client?: StorybookAIConfigClient;
     readonly expectedBaseVersion?: string;
+    readonly slotId?: string;
   } = {},
 ): Promise<NimiPortableAppAIConfig> {
   const client = options.client ?? getStorybookNimiClient().aiConfig;
-  const snapshot = await client.get();
+  const slotId = options.slotId ?? STORYBOOK_MAIN_AI_SLOT_ID;
+  const snapshot = await client.get({ slotId });
   const current = snapshot.config ? requireStorybookAIConfigOwner(snapshot.config) : null;
   const expectedBaseVersion = options.expectedBaseVersion?.trim();
   if (expectedBaseVersion) {
@@ -36,7 +40,11 @@ export async function overwriteStorybookAIConfig(
       throw new Error('AIConfig CAS conflict: baseVersion is stale');
     }
   }
-  const result = await client.overwrite({ expectedRevision: snapshot.revision, capabilities });
+  const result = await client.overwrite({
+    slotId,
+    expectedRevision: snapshot.revision,
+    capabilities,
+  });
   if (result.outcome === 'conflict') throw new Error('AIConfig CAS conflict: Runtime revision changed');
   return requireStorybookAIConfigOwner(result.config);
 }
