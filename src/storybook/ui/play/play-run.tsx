@@ -10,7 +10,6 @@ import {
   Send,
   Sparkles,
   X,
-  Settings2,
   RotateCcw,
   ChevronDown,
 } from 'lucide-react';
@@ -41,12 +40,10 @@ import { coverOf, titleOf, beginStory, endingCountOf } from '../shared.js';
 export function PlayRun({
   runId,
   onExit,
-  onOpenSettings,
   onOpenRun,
 }: {
   runId: string;
   onExit: () => void;
-  onOpenSettings: () => void;
   onOpenRun: (runId: string) => void;
 }) {
   const [record, setRecord] = useState<RunRecord | null>(() => getRun(runId));
@@ -506,10 +503,6 @@ export function PlayRun({
           {notice && (
             <div role="alert" className="sb-notice">
               <p>{notice}</p>
-              <button className="sb-quiet-button" onClick={onOpenSettings}>
-                <Settings2 size={14} />
-                检查 AI 连接
-              </button>
             </div>
           )}
           <footer className="sb-reader-note">

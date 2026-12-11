@@ -16,13 +16,11 @@
 import { type TruthRef, isTruthRef, mintId } from './ids.js';
 import { type Result, ok, fail, type ValidationFinding } from './failure.js';
 
-export type RealmObjectKind =
-  | 'world-rule'
-  | 'source-profile'
-  | 'canonical-truth-package'
-  | 'inheritance-link'
-  | 'world-release'
-  | 'projection-input';
+const realmObjectKinds = [
+  'world-rule', 'source-profile', 'canonical-truth-package',
+  'inheritance-link', 'world-release', 'projection-input',
+] as const;
+export type RealmObjectKind = (typeof realmObjectKinds)[number];
 
 export type RealmImportState = 'imported_ref' | 'adapted_fork' | 'promoted_realm_change';
 
@@ -46,9 +44,10 @@ export function makeRealmRef(namespace: string, kind: RealmObjectKind, localId: 
 export function parseRealmRef(ref: string): { namespace: string; kind: RealmObjectKind; localId: string } | null {
   const parts = ref.split(':');
   if (parts.length !== 4 || parts[0] !== 'realm') return null;
-  const [, namespace, kind, localId] = parts;
+  const [, namespace, rawKind, localId] = parts;
+  const kind = realmObjectKinds.find(value => value === rawKind);
   if (!namespace || !kind || !localId) return null;
-  return { namespace, kind: kind as RealmObjectKind, localId };
+  return { namespace, kind, localId };
 }
 
 export function isRealmRef(value: unknown): value is RealmRef {
@@ -108,9 +107,11 @@ export function createImportedRef(input: {
   realmRelease: string;
   copyMode?: RealmCopyMode;
 }): Result<RealmSourceImport> {
-  if (!isRealmRef(input.realmRef)) return fail('realm_source_import_invalid', `"${input.realmRef}" is not a Realm ref.`, ['realmRef']);
-  if (!input.realmRelease.trim()) return fail('realm_source_import_invalid', 'imported_ref requires a source release/version.', ['realmRelease']);
-  const parsed = parseRealmRef(input.realmRef)!;
+  const parsed = parseRealmRef(input.realmRef);
+  if (!parsed || parsed.kind !== input.realmObjectKind) {
+    return fail('realm_source_import_invalid', '请检查引用的对象类型和标识。', ['realmRef']);
+  }
+  if (!input.realmRelease.trim()) return fail('realm_source_import_invalid', '请填写引用版本。', ['realmRelease']);
   return ok({
     id: mintId('realmimp'),
     state: 'imported_ref',

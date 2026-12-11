@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStorybookShell } from '../../shell/app-shell/use-storybook-shell.js';
 import './protocol/protocol.css';
-import { BookOpen, Compass, Feather, Footprints, Settings2, X, ArrowUpRight } from 'lucide-react';
-import { StorybookAiModelConfigSection } from '../../shell/ai/storybook-ai-model-config-section.js';
-import { SessionSettings } from '../../shell/app-shell/auth-provider.js';
-import { useAppStore } from '../../shell/app-shell/app-store.js';
+import { Compass, Feather, Footprints } from 'lucide-react';
 import { PlayHome } from './play/play-home.js';
 import { PlayRun } from './play/play-run.js';
 import { StudioHome } from './studio/studio-home.js';
@@ -62,18 +59,13 @@ export function StorybookApp() {
   const [surface, setSurface] = useState<Surface>('play');
   const [playView, setPlayView] = useState<PlayView>({ screen: 'library', filter: 'all' });
   const [studioView, setStudioView] = useState<StudioView>({ screen: 'projects' });
-  const [settings, setSettings] = useState(false);
   const [navigationError, setNavigationError] = useState('');
   function navigate(action: () => void) { void flushStorybookEditors().then(() => { setNavigationError(''); action(); }).catch(() => setNavigationError('修改尚未保存，已留在当前页面。请重试保存或先导出。')); }
-  function openSettings() { navigate(() => setSettings(true)); }
-  const connected = useAppStore(
-    (s) => s.bootstrapReady && !s.bootstrapError && s.auth.status === 'authenticated',
-  );
-  const reading = !settings && surface === 'play' && (playView.screen === 'run' || playView.screen === 'experience-run');
+  const reading = surface === 'play' && (playView.screen === 'run' || playView.screen === 'experience-run');
   function library(filter: 'all' | 'continue') {
-    navigate(() => { setSettings(false); setSurface('play'); setPlayView({ screen: 'library', filter }); });
+    navigate(() => { setSurface('play'); setPlayView({ screen: 'library', filter }); });
   }
-  if (!contentReady || !isStorybookStoreReady()) return <div className="sb-page sb-content-loading"><img src={storybookLogo} width={64} height={64} alt="Storybook" /><p>{contentError || (scope ? '正在打开你的世界…' : '连接 Nimi 后打开你的故事库。')}</p>{contentError && scope && <button className="sb-primary" onClick={openContent}>重新打开</button>}<SessionSettings /></div>;
+  if (!contentReady || !isStorybookStoreReady()) return <div className="sb-page sb-content-loading"><img src={storybookLogo} width={64} height={64} alt="Storybook" /><p>{contentError || (scope ? '正在打开书架…' : '连接 Nimi 后打开你的故事库。')}</p>{contentError && scope && <button className="sb-primary" onClick={openContent}>重新打开</button>}</div>;
   return (
     <div className={`sb-app${reading ? ' sb-app--reading' : ''}`} data-testid="storybook-app">
       {!reading && (
@@ -84,7 +76,7 @@ export function StorybookApp() {
               storybook<span className="sb-brand-dot">.</span>
             </span>
           </button>
-          <div className="sb-sidebar-label">你的故事宇宙</div>
+          <div className="sb-sidebar-label">书架与创作</div>
           <nav className="sb-nav" aria-label="主导航">
             <button
               className={
@@ -116,7 +108,6 @@ export function StorybookApp() {
               className={surface === 'studio' ? 'is-active' : ''}
               data-testid="surface-studio"
               onClick={() => navigate(() => {
-                setSettings(false);
                 setSurface('studio');
               })}
             >
@@ -124,51 +115,12 @@ export function StorybookApp() {
               创作间<span className="sb-nav-note">Studio</span>
             </button>
           </nav>
-          <div className="sb-sidebar-note">
-            <span>故事没有唯一的读法。</span>
-            <p>
-              你走过的那条路，
-              <br />
-              才是你的故事。
-            </p>
-            <BookOpen size={22} strokeWidth={1} />
-          </div>
-          <div className="sb-sidebar-bottom">
-            <div className="sb-shell-controls">
-              <nimi-model-pill slot-id="main" />
-              <nimi-status-pill variant="compact" align="start" />
-            </div>
-            <button className="sb-settings-link" onClick={openSettings}>
-              <Settings2 size={18} />
-              设置与 AI
-              <ArrowUpRight size={14} />
-            </button>
-            <span className="sb-connection">
-              <i className={connected ? 'is-connected' : ''} />
-              {connected ? 'Nimi 已连接' : '未连接 · 可阅读已打开内容'}
-              <span>PRE-ALPHA</span>
-            </span>
-          </div>
         </aside>
       )}
       <main className="sb-main">
         {navigationError && <p className="sb-notice" role="alert">{navigationError}</p>}
-        {settings ? (
-          <div className="sb-page sb-settings-page">
-            <div className="sb-dialog-heading">
-              <h2>设置与 AI</h2>
-              <button
-                className="sb-icon-button"
-                aria-label="关闭设置"
-                onClick={() => setSettings(false)}
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <SessionSettings />
-            <StorybookAiModelConfigSection />
-          </div>
-        ) : surface === 'play' ? (
+        {!scope && <p className="sb-notice" role="status">可继续阅读已打开的内容。保存或继续对话前，请用侧边的 Nimi 按钮重新连接。</p>}
+        {surface === 'play' ? (
           playView.screen === 'library' ? (
             <PlayHome
               filter={playView.filter}
@@ -179,13 +131,12 @@ export function StorybookApp() {
           ) : playView.screen === 'experience-setup' ? (
             <ExperienceSetup key={playView.documentId} documentId={playView.documentId} onBack={() => library('all')} onStart={(runId) => setPlayView({ screen: 'experience-run', runId })} onCreate={(initial) => { setSurface('studio'); setStudioView({ screen: 'work', documentId: mintId('document'), initial }); }} />
           ) : playView.screen === 'experience-run' ? (
-            <ExperiencePlay key={playView.runId} runId={playView.runId} onBack={() => library('all')} onSettings={openSettings} onFork={(runId) => setPlayView({ screen: 'experience-run', runId })} />
+            <ExperiencePlay key={playView.runId} runId={playView.runId} onBack={() => library('all')} onFork={(runId) => setPlayView({ screen: 'experience-run', runId })} />
           ) : (
             <PlayRun
               key={playView.runId}
               runId={playView.runId}
               onExit={() => library('all')}
-              onOpenSettings={openSettings}
               onOpenRun={(runId) => setPlayView({ screen: 'run', runId })}
             />
           )
@@ -209,7 +160,6 @@ export function StorybookApp() {
             key={studioView.projectId}
             projectId={studioView.projectId}
             onBack={() => setStudioView({ screen: 'projects' })}
-            onOpenSettings={openSettings}
             onPlay={(runId) => {
               setSurface('play');
               setPlayView({ screen: 'run', runId });

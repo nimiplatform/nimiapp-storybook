@@ -72,8 +72,7 @@ test('Studio advanced surfaces own editor/regeneration/promotion/realm/diagnosti
   // realm imports are persisted onto the truth package
   assert.match(promotion, /addRealmImport/);
   assert.match(promotion, /createImportedRef/);
-  // run-state -> Realm promotion is demonstrated failing closed
-  assert.match(promotion, /createRealmPromotionRequest/);
+  assert.doesNotMatch(promotion, /turn:demo-run|attemptRunStatePromotion/);
   const playtest = read('src/storybook/ui/studio/studio-playtest.tsx');
   assert.match(playtest, /generateChoicesForNode/);
   // all three panels wired into the project workbench
@@ -98,7 +97,6 @@ test('app shell wires separated Play and Studio surfaces', () => {
   const app = read('src/storybook/ui/storybook-app.tsx');
   assert.match(app, /import \{ PlayHome \}/);
   assert.match(app, /import \{ StudioHome \}/);
-  assert.match(app, /StorybookAiModelConfigSection/);
   assert.match(app, /data-testid="surface-play"/);
   assert.match(app, /data-testid="surface-studio"/);
 });
@@ -108,7 +106,6 @@ test('AI boundary uses portable App AIConfig intent with no provider/model hardc
   assert.match(invokers, /resolveStorybookTextIntent/);
   assert.match(invokers, /client\.ai\.scenario\.execute/);
   assert.doesNotMatch(invokers, /createNimiRuntimeAIModel|createRuntimeClient|modelId:\s*['"]auto['"]/);
-  assert.match(invokers, /Image generation is not available through the current App Access contract/);
 
   // no hardcoded provider/model brand anywhere in the app source
   const allSource = listFiles(path.join(root, 'src', 'storybook')).map((f) => readFileSync(f, 'utf8')).join('\n');

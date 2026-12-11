@@ -14,6 +14,7 @@ export default defineConfig([
     'src-tauri/target/**',
     'node_modules/**',
     '.nimi/local/**',
+    '**/.vite/**',
     '*.config.ts',
     '*.config.mjs',
     'test/**',

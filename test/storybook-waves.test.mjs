@@ -70,6 +70,10 @@ test('wave-6: realm imports/forks and run-state promotion is forbidden', async (
   const engine = await importEngine();
   const realmRef = engine.makeRealmRef('foggy', 'world-rule', 'w1');
   assert.equal(engine.isRealmRef(realmRef), true);
+  assert.equal(engine.isRealmRef('realm:foggy:unknown-kind:w1'), false);
+  const wrongKind = engine.createImportedRef({ realmRef, realmObjectKind: 'source-profile', realmRelease: '1.0.0' });
+  assert.equal(wrongKind.ok, false);
+  assert.equal(wrongKind.code, 'realm_source_import_invalid');
 
   const imported = engine.createImportedRef({ realmRef, realmObjectKind: 'world-rule', realmRelease: '1.0.0' });
   assert.equal(imported.ok, true);
@@ -295,6 +299,9 @@ test('wave-12: edit conflict, undo/redo lineage, scoped regeneration', async () 
   assert.equal(badScope.code, 'regeneration_scope_invalid');
   const badTarget = engine.createRegenerationRequest({ pkg, scope: 'node', targetRef: 'does-not-exist', reason: 'x', now: NOW });
   assert.equal(badTarget.ok, false);
+  const wrongSection = engine.createRegenerationRequest({ pkg, scope: 'bible-slice', targetRef: pkg.chapters[0].id, reason: 'rework', now: NOW });
+  assert.equal(wrongSection.ok, false);
+  assert.equal(wrongSection.code, 'regeneration_scope_invalid');
   const okRegen = engine.createRegenerationRequest({ pkg, scope: 'chapter', targetRef: pkg.chapters[0].id, reason: 'rework', now: NOW });
   assert.equal(okRegen.ok, true);
 });

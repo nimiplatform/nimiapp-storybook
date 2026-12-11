@@ -67,7 +67,7 @@ export function resolveStorybookTextIntent(
     return storybookAIUnavailable(
       'text.generate',
       'ai-binding-missing',
-      'Storybook text generation has not been configured yet.',
+      userMessageForRuntimeFailure('ai-binding-missing'),
     );
   }
   const defaults = runtimeAIConfigStructToJson(intent.defaults);
@@ -237,12 +237,12 @@ export async function invokeStorybookImage(input: {
   surfaceId: string;
 }): Promise<StorybookImageResult> {
   if (!input.prompt.trim()) {
-    return storybookAIUnavailable('image.generate', 'input-invalid', 'Image prompt is empty.');
+    return storybookAIUnavailable('image.generate', 'input-invalid', '请先填写图片描述。');
   }
   return storybookAIUnavailable(
     'image.generate',
     'capability-unavailable',
-    'Image generation is not available through the current App Access contract.',
+    '这里暂不支持生成图片。',
   );
 }
 
@@ -265,17 +265,17 @@ function userMessageForRuntimeFailure(reason: StorybookAIUnavailableReason): str
   switch (reason) {
     case 'auth-context-missing':
     case 'principal-unauthorized':
-      return '当前 Nimi 会话无法执行文本生成。';
+      return '请用侧边的 Nimi 按钮重新登录后重试。';
     case 'ai-binding-missing':
-      return 'Storybook 文本生成尚未完成配置。';
+      return '点侧边的 Nimi 按钮选择文字模型，然后重试。';
     case 'input-invalid':
       return '文本生成输入不符合当前限制。';
     case 'sdk-method-unavailable':
     case 'capability-unavailable':
-      return '当前平台尚未提供可用的文本生成通道。';
+      return '当前版本暂不支持这项生成操作。';
     case 'runtime-not-ready':
     case 'runtime-call-failed':
-      return 'Runtime 未能完成这次文本生成。';
+      return '这段内容没有生成，请检查连接后重试。';
   }
 }
 

@@ -6,9 +6,9 @@ import {
   recordAcceptedPromotion,
   addRealmImport,
   makeRealmRef,
+  parseRealmRef,
   createImportedRef,
   validateRealmImport,
-  createRealmPromotionRequest,
   type PromotionCandidate,
   type PromotionEnum,
 } from '../../engine/index.js';
@@ -27,7 +27,7 @@ function nowIso(): string {
 function describeCandidate(candidate: PromotionCandidate): string {
   const change = candidate.proposedChange as { playerSteer?: string; guardedOutput?: string; feedback?: string; nodeId?: string };
   if (change.feedback === 'negative') return `玩家在节点 ${change.nodeId ?? '?'} 给出负反馈（需修正）`;
-  if (change.playerSteer) return `玩家引导：「${change.playerSteer}」→ 守卫输出：「${(change.guardedOutput ?? '').slice(0, 60)}」`;
+  if (change.playerSteer) return `玩家引导：「${change.playerSteer}」→ 角色回复：「${(change.guardedOutput ?? '').slice(0, 60)}」`;
   return `候选 ${candidate.id}`;
 }
 
@@ -36,8 +36,8 @@ type PendingEntry = { runId: string; candidate: PromotionCandidate };
 export function StudioPromotion({ record, onUpdate }: { record: StoredProjectRecord; onUpdate: (change: (current: StoredProjectRecord) => StoredProjectRecord) => Promise<void> }) {
   const [refreshKey, setRefreshKey] = useState(0);
 
-  const [realmInput, setRealmInput] = useState('foggy/world-rule/curfew');
-  const [realmRelease, setRealmRelease] = useState('1.0.0');
+  const [realmInput, setRealmInput] = useState('');
+  const [realmRelease, setRealmRelease] = useState('');
   const [realmError, setRealmError] = useState<string | null>(null);
 
   // Real, run-emerged candidates for THIS project (linked via sourceProjectId).
@@ -63,34 +63,32 @@ export function StudioPromotion({ record, onUpdate }: { record: StoredProjectRec
       if (!wired.ok) throw new Error(`${wired.code}: ${wired.message}`);
       return { ...current, memory: wired.value };
     });
-    // mark resolved on the originating run so it does not reappear
+    if (proposed === 'needs_review') {
+      nimiToast.info('已记录，仍可在待复核列表中处理。');
+      return;
+    }
     const run = getRun(entry.runId);
     if (run) await saveRun({ ...run, resolvedCandidateIds: [...(run.resolvedCandidateIds ?? []), entry.candidate.id] });
     setRefreshKey((k) => k + 1);
-    nimiToast.success(`候选 → ${decided.value.decision.decision}${proposed === 'auto_accept' ? '（已写入项目记忆，将作用于后续生成）' : ''}`);
+    nimiToast.success(proposed === 'auto_accept' && entry.candidate.mutationType === 'add-feedback'
+      ? '已加入创作记忆。下次生成时会参考这条偏好。'
+      : '已记录本次决定。');
   }
 
   async function importRealmRef() {
     setRealmError(null);
-    const [namespace, kind, localId] = realmInput.split('/');
-    if (!namespace || !kind || !localId) { setRealmError('请使用 namespace/kind/localId 格式。'); return; }
-    const imported = createImportedRef({ realmRef: makeRealmRef(namespace, kind as Parameters<typeof makeRealmRef>[1], localId), realmObjectKind: kind as Parameters<typeof makeRealmRef>[1], realmRelease });
+    const parts = realmInput.split('/').map(part => part.trim());
+    const parsed = parts.length === 3 && !realmInput.includes(':') ? parseRealmRef('realm:' + parts.join(':')) : null;
+    if (!parsed) { setRealmError('请按“命名空间/对象类型/标识”填写现有的 Realm 引用。'); return; }
+    const imported = createImportedRef({
+      realmRef: makeRealmRef(parsed.namespace, parsed.kind, parsed.localId),
+      realmObjectKind: parsed.kind,
+      realmRelease: realmRelease.trim(),
+    });
     if (!imported.ok) { setRealmError(`${imported.code}: ${imported.message}`); return; }
     // persist onto the truth package so it participates in projection/diagnostics
     await onUpdate(current => ({ ...current, truthPackage: addRealmImport(current.truthPackage, imported.value, nowIso()) }));
-    nimiToast.success(`已引用并持久化：${imported.value.realmRef} @ ${imported.value.realmRelease}`);
-  }
-
-  function attemptRunStatePromotion() {
-    const attempt = createRealmPromotionRequest({
-      targetRealmObject: { kind: 'world-rule', ref: makeRealmRef('foggy', 'world-rule', 'curfew') }, mutationType: 'update',
-      sourceTruthRefs: ['turn:demo-run'], evidenceRefs: [], authority: 'realm-reviewer', note: '尝试把运行内容提升为 Realm 真值', now: nowIso(),
-    });
-    if (attempt.ok) {
-      nimiToast.danger('（意外）允许了运行态提升——这不应发生。');
-    } else {
-      nimiToast.warning(`已正确拒绝：${attempt.code} — ${attempt.message}`);
-    }
+    nimiToast.success(`已保存引用 ${imported.value.realmRef} @ ${imported.value.realmRelease}`);
   }
 
   const realmImports = record.truthPackage.realmImports;
@@ -100,13 +98,13 @@ export function StudioPromotion({ record, onUpdate }: { record: StoredProjectRec
       <Surface className="sb-section" material="glass-regular" tone="panel">
         <div className="sb-section__head">
           <div>
-            <h2>提升复核（来自真实游玩）</h2>
-            <p>下列候选来自 Play 运行的自由文本回合与 👎 反馈（非演示数据）。接受为 auto_accept 会写入项目记忆，并作用于后续生成；其余决策仅记录审计。受保护类禁止 auto_accept。</p>
+            <h2>回顾读者反馈</h2>
+            <p>从对话和读者反馈中挑选希望保留的偏好。加入创作记忆后，生成故事时会参考这些偏好。</p>
           </div>
           <StatusBadge tone={pending.length > 0 ? 'info' : 'neutral'}>{pending.length} 条待复核</StatusBadge>
         </div>
         {pending.length === 0 ? (
-          <p className="sb-muted">暂无待复核候选。先在 Play 里用「创作者」包游玩、发送自由文本或点 👎，再回到这里复核。</p>
+          <p className="sb-muted">暂无待复核的反馈。在书架上打开这个项目发布的故事，试着和角色交谈或标记不满意的段落。</p>
         ) : (
           <div className="sb-grid">
             {pending.map((entry) => {
@@ -114,14 +112,14 @@ export function StudioPromotion({ record, onUpdate }: { record: StoredProjectRec
               return (
                 <Surface key={entry.candidate.id} className="sb-card" material="glass-thin" tone="card">
                   <div className="sb-chip-row">
-                    <StatusBadge tone="neutral">{entry.candidate.targetObjectFamily}</StatusBadge>
-                    <StatusBadge tone="neutral">风险 {assessment.riskClass}</StatusBadge>
-                    <StatusBadge tone="info">建议 {assessment.recommendedOutcome}</StatusBadge>
-                    {entry.candidate.protectedClasses.map((c) => <StatusBadge key={c} tone="warning">{c}</StatusBadge>)}
+                    <StatusBadge tone="neutral">{entry.candidate.mutationType === 'add-feedback' ? '读者偏好' : '故事修改建议'}</StatusBadge>
+                    {assessment.recommendedOutcome !== 'auto_accept' && (
+                      <StatusBadge tone="warning">需人工复核，无法直接加入创作记忆</StatusBadge>
+                    )}
                   </div>
                   <p>{describeCandidate(entry.candidate)}</p>
                   <div className="sb-actions">
-                    <Button type="button" tone="primary" size="sm" onClick={() => void resolve(entry, 'auto_accept').catch(e => nimiToast.danger(e instanceof Error ? e.message : "保存失败。"))}>接受并学习</Button>
+                    <Button type="button" tone="primary" size="sm" disabled={assessment.recommendedOutcome !== 'auto_accept'} onClick={() => void resolve(entry, 'auto_accept').catch(e => nimiToast.danger(e instanceof Error ? e.message : "保存失败。"))}>{entry.candidate.mutationType === 'add-feedback' ? '加入创作记忆' : '接受建议'}</Button>
                     <Button type="button" tone="secondary" size="sm" onClick={() => void resolve(entry, 'needs_review').catch(e => nimiToast.danger(e instanceof Error ? e.message : "保存失败。"))}>留待复核</Button>
                     <Button type="button" tone="secondary" size="sm" onClick={() => void resolve(entry, 'session_only').catch(e => nimiToast.danger(e instanceof Error ? e.message : "保存失败。"))}>仅本次运行</Button>
                     <Button type="button" tone="secondary" size="sm" onClick={() => void resolve(entry, 'reject').catch(e => nimiToast.danger(e instanceof Error ? e.message : "保存失败。"))}>拒绝</Button>
@@ -131,41 +129,40 @@ export function StudioPromotion({ record, onUpdate }: { record: StoredProjectRec
             })}
           </div>
         )}
-        <p className="sb-muted">项目记忆已累计 {record.memory.feedbackPatches.length} 条反馈补丁；后续 Bible 生成会消费这些偏好。</p>
+        <p className="sb-muted">创作记忆中有 {record.memory.feedbackPatches.filter(p => p.kind === 'preference').length} 条偏好。</p>
       </Surface>
 
       <Surface className="sb-section" material="glass-regular" tone="panel">
         <div className="sb-section__head">
           <div>
-            <h2>Realm 结构参考（第一阶段：只读引用，已持久化）</h2>
-            <p>以 imported_ref 引用 Realm 世界/角色定义并写入项目真值包，参与校验/诊断；不拥有、不变更。运行态/转录无法被提升为 Realm 真值。</p>
+            <h2>Realm 引用</h2>
+            <p>将引用和版本保存在项目中。这里仅检查格式，不会在线核对或修改 Realm 中的原始内容。</p>
           </div>
           <StatusBadge tone="neutral">{realmImports.length} 条引用</StatusBadge>
         </div>
         <div className="sb-form">
           <div className="sb-field">
-            <label htmlFor="sb-realm-ref">Realm ref（namespace/kind/localId）</label>
-            <input id="sb-realm-ref" className="sb-input" value={realmInput} onChange={(event) => setRealmInput(event.target.value)} />
+            <label htmlFor="sb-realm-ref">引用（命名空间/对象类型/标识）</label>
+            <input id="sb-realm-ref" className="sb-input" placeholder="例如 foggy/world-rule/curfew" value={realmInput} onChange={(event) => setRealmInput(event.target.value)} />
           </div>
           <div className="sb-field">
-            <label htmlFor="sb-realm-release">release</label>
+            <label htmlFor="sb-realm-release">版本</label>
             <input id="sb-realm-release" className="sb-input" value={realmRelease} onChange={(event) => setRealmRelease(event.target.value)} />
           </div>
         </div>
         <div className="sb-actions">
-          <Button type="button" tone="secondary" size="sm" onClick={() => void importRealmRef().catch(e => setRealmError(e instanceof Error ? e.message : '保存失败。'))}>引用并持久化（imported_ref）</Button>
-          <Button type="button" tone="secondary" size="sm" onClick={attemptRunStatePromotion}>尝试运行态→Realm 提升（应被拒绝）</Button>
+          <Button type="button" tone="secondary" size="sm" disabled={!realmInput.trim() || !realmRelease.trim()} onClick={() => void importRealmRef().catch(e => setRealmError(e instanceof Error ? e.message : '保存失败。'))}>保存引用</Button>
         </div>
         {realmImports.length > 0 ? (
           <div className="sb-grid">
             {realmImports.map((imp) => {
-              const findings = validateRealmImport(imp, realmRelease);
+              const findings = validateRealmImport(imp);
               return (
                 <Surface key={imp.id} className="sb-card" material="glass-thin" tone="card">
                   <div className="sb-chip-row">
                     <StatusBadge tone="info">{imp.state}</StatusBadge>
                     <StatusBadge tone="neutral">{imp.realmObjectKind}</StatusBadge>
-                    <StatusBadge tone={findings.length === 0 ? 'success' : 'warning'}>{findings.length === 0 ? '校验通过' : `${findings.length} 项`}</StatusBadge>
+                    <StatusBadge tone={findings.length === 0 ? 'success' : 'warning'}>{findings.length === 0 ? '格式正确' : `${findings.length} 项`}</StatusBadge>
                   </div>
                   <p className="sb-muted">{imp.realmRef} @ {imp.realmRelease}</p>
                 </Surface>
@@ -173,7 +170,7 @@ export function StudioPromotion({ record, onUpdate }: { record: StoredProjectRec
             })}
           </div>
         ) : null}
-        {realmError ? <InlineAlert tone="warning"><div className="runtime-alert-copy"><strong>Realm 边界</strong><span>{realmError}</span></div></InlineAlert> : null}
+        {realmError ? <InlineAlert tone="warning"><div className="runtime-alert-copy"><strong>无法保存引用</strong><span>{realmError}</span></div></InlineAlert> : null}
       </Surface>
     </>
   );

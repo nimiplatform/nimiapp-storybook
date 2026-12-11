@@ -1,6 +1,6 @@
 # Storybook User Guide
 
-Welcome to Storybook—an interactive narrative app that combines branching reading, character interaction, and creator authoring in one place. Experience built-in original stories or import Character Card V2 and lorebooks in **Play**, or craft portable interactive works and adapt narrative text into branching stories in **Studio**.
+Choose a story from the shelf and follow a branch. Import character cards and lorebooks in **Play**, or use **Studio** to turn your own writing into a branching story.
 
 ---
 
@@ -8,7 +8,7 @@ Welcome to Storybook—an interactive narrative app that combines branching read
 
 - **Desktop App**: Open Storybook from the Nimi Home app library. It automatically uses your active Nimi Home account.
 - **Hosted Web**: Open Storybook from the [Nimi App Storefront](https://nimi.ai/apps/storybook) or [storybook.nimi.xyz](https://storybook.nimi.xyz/), sign in via the official Nimi account page, and connect to your primary PC's Runtime. On first connection from this Web origin, review and approve the source once in Nimi Home on your primary PC (**Settings → Account Security → Remote access**).
-- **Host PC & AI Model Setup**: Keep Nimi Home and Runtime running on your primary PC. Open **Settings & AI** in Storybook's sidebar and select a text generation (`text.generate`) model route—either Local or Cloud—before using AI improvisation, open-ended character chat, or Studio text adaptation. Authored branches in built-in stories remain playable once loaded; if no model is available, AI actions display a clear configuration notice instead of fabricating replies.
+- **Host PC & AI Model Setup**: Keep Nimi Home and Runtime running on your primary PC. You can read authored branches without a model once the story loads. For character chat, improvisation or adaptation, choose a text model with the Nimi button on the side. Save before signing out.
 
 ---
 

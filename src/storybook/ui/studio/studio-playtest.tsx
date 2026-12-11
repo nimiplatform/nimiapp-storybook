@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Surface, Button, StatusBadge, InlineAlert } from '@nimiplatform/kit/ui';
+import { Surface, Button, StatusBadge } from '@nimiplatform/kit/ui';
 import {
   buildPlayProjection,
   startRun,
@@ -47,16 +47,10 @@ export function StudioPlaytest({ record }: { record: StoredProjectRecord }) {
       <Surface className="sb-section" material="glass-regular" tone="panel">
         <div className="sb-section__head">
           <div>
-            <h2>试玩（playtest）</h2>
-            <p>项目尚不可玩：还没有可解析的起始章节。请先审批 Bible 并生成章节。</p>
+            <h2>试玩</h2>
+            <p>还没有可供试玩的起始章节。请先确认故事设定，再生成章节。</p>
           </div>
         </div>
-        <InlineAlert tone="warning">
-          <div className="runtime-alert-copy">
-            <strong>暂不可试玩</strong>
-            <span>play-ready 前不会伪造运行。</span>
-          </div>
-        </InlineAlert>
       </Surface>
     );
   }

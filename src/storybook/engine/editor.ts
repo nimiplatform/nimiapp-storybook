@@ -180,6 +180,9 @@ export function createRegenerationRequest(input: {
   if (!ADMITTED_SCOPES.has(input.scope)) {
     return fail('regeneration_scope_invalid', `Regeneration scope "${input.scope}" is not admitted.`, ['scope']);
   }
+  if (input.scope === 'bible-slice' && input.targetRef !== input.pkg.bible?.ref) {
+    return fail('regeneration_scope_invalid', '请选择当前项目的故事设定。', ['targetRef']);
+  }
   if (!targetResolvesInProject(input.pkg, input.targetRef)) {
     return fail('regeneration_scope_invalid', `Regeneration target "${input.targetRef}" does not resolve in the project.`, ['targetRef']);
   }

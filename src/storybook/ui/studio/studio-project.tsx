@@ -9,7 +9,6 @@ import {
   Feather,
   GitBranch,
   Play,
-  Settings2,
   Sparkles,
   Users,
   BookOpen,
@@ -46,12 +45,10 @@ const nowIso = () => new Date().toISOString();
 export function StudioProject({
   projectId,
   onBack,
-  onOpenSettings,
   onPlay,
 }: {
   projectId: string;
   onBack: () => void;
-  onOpenSettings: () => void;
   onPlay: (runId: string) => void;
 }) {
   const editor = useEditorSession(projectEditor(projectId));
@@ -235,10 +232,6 @@ export function StudioProject({
       {notice && (
         <div role="alert" className="sb-notice">
           <p>{notice}</p>
-          <button className="sb-quiet-button" onClick={onOpenSettings}>
-            <Settings2 size={14} />
-            设置与 AI
-          </button>
         </div>
       )}
       {hasChapters && (
@@ -486,7 +479,7 @@ export function StudioProject({
             ? '通过当前阶段检查'
             : studio.payload.validation.findings.map((f) => f.message).join('；')}
         </p>
-        <p>真实 AI 请求：{record.generationRuns?.length ?? 0} 次</p>{record.generationRuns?.filter(run => run.result).map(run => <details key={run.id}><summary>{run.result!.kind === 'story-foundation' ? '生成的提案' : '生成的章节'} · {new Date(run.provenance.at).toLocaleString()}</summary><pre>{JSON.stringify(run.result!.value, null, 2)}</pre></details>)}
+        <p>生成记录：{record.generationRuns?.length ?? 0} 次</p>{record.generationRuns?.filter(run => run.result).map(run => <details key={run.id}><summary>{run.result!.kind === 'story-foundation' ? '生成的提案' : '生成的章节'} · {new Date(run.provenance.at).toLocaleString()}</summary><pre>{JSON.stringify(run.result!.value, null, 2)}</pre></details>)}
       </details>
     </div>
   );

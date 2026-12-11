@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client';
 import { getNimiShell, waitForNimiShell, type NimiShellElement } from '@nimiplatform/app-shell';
 import { NimiThemeProvider, NimiToaster, TooltipProvider } from '@nimiplatform/kit/ui';
 import { bindStorybookShell, notifyStorybookShellChanged } from './infra/storybook-nimi-client.js';
-import { useAppStore } from './app-shell/app-store.js';
 import { detachStorybookStore, resetStorybookStore } from '../storybook/store/native-repository.js';
 import { resetStorybookEditors } from '../storybook/store/editor-session.js';
 import { resetStorybookExperiences } from '../storybook/ai/storybook-experience.js';
@@ -14,7 +13,6 @@ import { bindStorybookFileDelivery, type StorybookFileDelivery } from './infra/s
 const SHELL_EVENTS = [
   'nimi:state-change',
   'nimi:scope-change',
-  'nimi:slot-change',
   'nimi:disconnected',
   'nimi:revoked',
 ] as const;
@@ -41,11 +39,6 @@ export function mountStorybook(fileDelivery: StorybookFileDelivery) {
     }
     identityKey = nextIdentity;
     connectionKey = nextConnection;
-    const store = useAppStore.getState();
-    if (nextConnection) store.setAuthSession();
-    else store.clearAuthSession(state.issue?.reasonCode ?? 'runtime-disconnected', 'connect_runtime');
-    store.setBootstrapReady(state.identity.status !== 'checking');
-    store.setBootstrapError(state.issue?.message ?? null);
     notifyStorybookShellChanged();
   };
 

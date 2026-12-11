@@ -24,35 +24,35 @@ export type StorybookAIUnavailable = {
 
 export function aiUnavailableTitle(reason: StorybookAIUnavailableReason): string {
   switch (reason) {
-    case 'runtime-not-ready': return '运行时不可用';
-    case 'ai-binding-missing': return '需要选择模型绑定';
-    case 'input-invalid': return '请求输入无效';
+    case 'runtime-not-ready': return '与主电脑的连接已断开';
+    case 'ai-binding-missing': return '请选择文字模型';
+    case 'input-invalid': return '请检查输入内容';
     case 'auth-context-missing': return '需要登录';
-    case 'principal-unauthorized': return '会话未授权';
-    case 'sdk-method-unavailable': return 'SDK 方法不可用';
+    case 'principal-unauthorized': return '请重新登录';
+    case 'sdk-method-unavailable': return '当前版本不支持这项操作';
     case 'capability-unavailable': return '当前能力不可用';
-    case 'runtime-call-failed': return '运行时调用失败';
+    case 'runtime-call-failed': return '这次生成没有完成';
   }
 }
 
 function actionHintForReason(reason: StorybookAIUnavailableReason): string {
   switch (reason) {
     case 'runtime-not-ready':
-      return '恢复 Nimi 运行时连接后重试。Storybook 不会绕过运行时直接调用模型提供方。';
+      return '点侧边的 Nimi 按钮重新连接，再试一次。';
     case 'ai-binding-missing':
-      return '在 Studio 的模型设置中为该能力选择一个运行时模型绑定（本地或云端），然后重试。Storybook 不内置任何提供方/模型。';
+      return '点侧边的 Nimi 按钮选择文字模型，然后重试。';
     case 'input-invalid':
-      return '补全该生成请求所需的输入后重试。';
+      return '请补全故事背景或对话内容。';
     case 'auth-context-missing':
-      return '云端路由需要已认证的 Nimi 账户。请登录，或将该能力切换为本地模型绑定后重试。';
+      return '请用侧边的 Nimi 按钮登录，或选择可用的本地模型。';
     case 'principal-unauthorized':
-      return '运行时账户会话未授权或已过期。请重新登录后重试。';
+      return '登录后再打开这本书。';
     case 'sdk-method-unavailable':
-      return '需要一个已准入的 SDK 执行方法。不要使用 app 本地 REST 绕过运行时。';
+      return '请检查 Storybook 和 Nimi Home 是否有可用更新。';
     case 'capability-unavailable':
-      return '当前平台契约尚未提供该能力。Storybook 会保持不可用状态，不会伪造结果。';
+      return '请检查所选模型是否支持这项操作。';
     case 'runtime-call-failed':
-      return '运行时返回了一个有类型的契约失败。请查看上方运行时原始错误——这是真实的运行时/契约失败，不是伪成功。';
+      return '请重试。如果再次失败，请用侧边的 Nimi 按钮检查连接和文字模型。';
   }
 }
 

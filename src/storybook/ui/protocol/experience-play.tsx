@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUp, Check, ChevronDown, Clock3, Feather, LoaderCircle, MessageCircle, RotateCcw, Settings2, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowUp, Check, ChevronDown, Clock3, Feather, LoaderCircle, MessageCircle, RotateCcw, Sparkles, X } from 'lucide-react';
 import { getExperienceRun } from '../../store/storybook-store.js';
 import { experienceBusy, recoverExperience, runExperienceGeneration, updateExperience, forkSavedExperience } from '../../ai/storybook-experience.js';
 import { tasksOf, type GenerationTask } from '../../engine/protocol/types.js';
@@ -11,7 +11,7 @@ import { dialogueEditor } from '../../store/content-editors.js';
 import { useEditorSession } from '../use-editor-session.js';
 
 // @nimi-authority: rule.storybook.ia.r008
-export function ExperiencePlay({ runId, onBack, onSettings, onFork }: { runId: string; onBack: () => void; onSettings: () => void; onFork: (id: string) => void }) {
+export function ExperiencePlay({ runId, onBack, onFork }: { runId: string; onBack: () => void; onFork: (id: string) => void }) {
   const [run, setRun] = useState(() => getExperienceRun(runId));
   const draft = useEditorSession(dialogueEditor(runId));
   const input = draft.value;
@@ -81,7 +81,7 @@ export function ExperiencePlay({ runId, onBack, onSettings, onFork }: { runId: s
     finally { savingRef.current = false; setSaving(false); }
   }
   return <div className="sb-experience-player">
-    <header className="sb-experience-toolbar"><button className="sb-quiet-button" aria-label="返回我的世界" onClick={onBack}><ArrowLeft size={16} /><span>我的世界</span></button><div><strong>{work.title}</strong><span>{node?.title || `与${name}的这段相遇`}</span></div><div className="sb-reader-tools"><button className="sb-icon-button" title="经历与回溯" aria-label="经历与回溯" onClick={() => setHistory(true)}><Clock3 size={18} /></button><button className="sb-icon-button" title="设置与 AI" aria-label="设置与 AI" onClick={onSettings}><Settings2 size={18} /></button></div></header>
+    <header className="sb-experience-toolbar"><button className="sb-quiet-button" aria-label="返回我的世界" onClick={onBack}><ArrowLeft size={16} /><span>我的世界</span></button><div><strong>{work.title}</strong><span>{node?.title || `与${name}的这段相遇`}</span></div><div className="sb-reader-tools"><button className="sb-icon-button" title="经历与回溯" aria-label="经历与回溯" onClick={() => setHistory(true)}><Clock3 size={18} /></button></div></header>
     <div className="sb-experience-layout">
       <aside className="sb-companion"><div className="sb-companion-portrait">{artwork ? <NativeImage uri={artwork} alt={name} /> : <span>{name.slice(0, 1)}</span>}</div><span className="sb-eyebrow">WITH YOU IN THIS WORLD</span><h2>{name}</h2><p>{work.summary || '从这一刻开始，共同经历。'}</p>
         {Object.keys(run.authority.cards).length > 1 && <label className="sb-field"><span>此刻想与谁交谈</span><select aria-label="交谈角色" disabled={busy || Boolean(node?.role)} value={run.roleId ?? ''} onChange={e => { const roleId = e.target.value; persist(current => ({ ...current, roleId })); }}>{Object.entries(run.authority.cards).map(([key, bound]) => <option key={key} value={key}>{bound.card.data.name}</option>)}</select></label>}
@@ -101,7 +101,7 @@ export function ExperiencePlay({ runId, onBack, onSettings, onFork }: { runId: s
         })}
         {busy && <div className="sb-experience-thinking" role="status"><span /><span /><span /><p>这个世界正在回应…</p></div>}
         {stalled && <div className="sb-experience-recovery" role="alert"><p>上次操作尚未完成保存。先恢复记录，再继续这段经历。</p><button className="sb-quiet-button" onClick={() => { void restore(); }}><RotateCcw size={14} />重试保存与恢复</button></div>}
-        {dialogueFailed && <div className="sb-experience-recovery" role="alert"><p>{lastDialogue.message}</p><div><button className="sb-quiet-button" disabled={busy} onClick={() => { void runExperienceGeneration(run.id, { retryDialogue: true }).catch(e => setError(e instanceof Error ? e.message : '重试失败。')); }}><RotateCcw size={14} />重试这句话</button><button className="sb-quiet-button" onClick={onSettings}>设置与 AI<ArrowUp size={14} /></button></div></div>}
+        {dialogueFailed && <div className="sb-experience-recovery" role="alert"><p>{lastDialogue.message}</p><div><button className="sb-quiet-button" disabled={busy} onClick={() => { void runExperienceGeneration(run.id, { retryDialogue: true }).catch(e => setError(e instanceof Error ? e.message : '重试失败。')); }}><RotateCcw size={14} />重试这句话</button></div></div>}
         {tasks.length > 0 && <section className="sb-experience-tasks" aria-label="体验中的生成内容">{tasks.map(task => {
           const attempt = latestTaskAttempt(run, task); const succeeded = attempt?.status === 'succeeded'; const waiting = attempt?.status === 'running'; const inputsReady = (task.dependsOn ?? []).every(id => { const dependency = tasksOf(work).find(t => t.id === id); const result = dependency && latestTaskAttempt(run, dependency); return result && result.status !== 'running' && (result.status === 'succeeded' || hasUsableFallback(dependency!, work)); }); const unsupported = taskSupport(task, work, inputsReady ? resolveExperienceParts(run, task.inputs) : undefined); const showFallback = Boolean(unsupported && hasUsableFallback(task, work)); const fixedUnavailable = Boolean(unsupported && (!showFallback || attempt?.status === 'unavailable'));
           return <div className="sb-experience-task" key={task.id}><div className="sb-task-heading"><span><Sparkles size={16} /><strong>{task.label}</strong></span><button className="sb-quiet-button" disabled={busy || stalled || fixedUnavailable || (succeeded && task.reuse !== 'never')} onClick={() => { void generate(task); }}>{waiting ? <LoaderCircle size={14} className="sb-spin" /> : succeeded && task.reuse !== 'never' ? <Check size={14} /> : <Sparkles size={14} />}{waiting ? '正在生成' : succeeded ? task.reuse === 'never' ? '再生成一次' : '已生成' : fixedUnavailable ? showFallback ? '作者预置' : '暂不支持' : showFallback ? '查看作者内容' : attempt ? '重试' : '生成'}</button></div>{(attempt?.message || unsupported) && <p className="sb-muted">{attempt?.message || unsupported}{hasUsableFallback(task, work) ? ' · 以下是作者提供的替代内容。' : ''}</p>}{succeeded ? Object.values(attempt.outputs).map((parts, i) => <ExperienceContent key={i} parts={parts} expand={false} work={work} run={run} char={name} user={run.playerName} />) : attempt && !waiting && hasUsableFallback(task, work) ? <ExperienceContent parts={task.fallback!} work={work} run={run} char={name} user={run.playerName} /> : null}</div>;

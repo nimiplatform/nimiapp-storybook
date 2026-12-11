@@ -40,7 +40,6 @@
     "react-i18next": "^17.0.0",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
-    "zustand": "^5.0.13",
     "@nimiplatform/sdk": "^0.25.0-rc.1",
     "@nimiplatform/app-shell": "^0.25.0-rc.1",
     "@nimiplatform/kit": "^0.25.0-rc.2"

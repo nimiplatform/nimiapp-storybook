@@ -29,8 +29,6 @@ const MANIFEST = read('nimi.app.yaml');
 const INDEX_HTML = read('index.html');
 const BOOTSTRAP_SOURCE = read('src/shell/mount-storybook.tsx');
 const CLIENT_SOURCE = read('src/shell/infra/storybook-nimi-client.ts');
-const AUTH_GATE_SOURCE = read('src/shell/app-shell/auth-provider.tsx');
-const MODEL_CONFIG_SOURCE = read('src/shell/ai/storybook-ai-model-config-section.tsx');
 const RUNTIME_PLATFORM_SOURCE = read('src/shell/auth/runtime-platform.ts');
 const RUNTIME_AI_SOURCE = read('src/storybook/ai/storybook-runtime-invokers.ts');
 const ALL_ACTIVE_SOURCE = sourceText('src');
@@ -68,9 +66,7 @@ test('platform entries delegate identity, connection, and model drawer to host-i
   assert.match(read('src/main.web.tsx'), /mountStorybook/);
   assert.doesNotMatch(CLIENT_SOURCE, /createNimiClient|auth\.status|fetch\(/);
   assert.match(BOOTSTRAP_SOURCE, /waitForNimiShell/);
-  assert.match(MODEL_CONFIG_SOURCE, /<nimi-model-pill slot-id="main"/);
-  assert.match(MODEL_CONFIG_SOURCE, /openModelDrawer\('main'\)/);
-  assert.match(AUTH_GATE_SOURCE, /<nimi-status-pill/);
+  assert.doesNotMatch(ALL_ACTIVE_SOURCE, /<nimi-(?:status|model)-pill/);
   assert.doesNotMatch(ALL_ACTIVE_SOURCE, /@nimiplatform\/app-shell\/runtime/);
   assert.doesNotMatch(ALL_ACTIVE_SOURCE, /@nimiplatform\/kit\/auth\/app|@nimiplatform\/kit\/core\/app-session/);
   assert.doesNotMatch(ALL_ACTIVE_SOURCE, /prepareRuntimeClientLogin|completeRuntimeClientLogin/);
@@ -110,7 +106,7 @@ test('Storybook resolves portable capability intent without app-owned binding cu
   assert.doesNotMatch(RUNTIME_AI_SOURCE, /connectorId|connectorGrantId|profileBindingId|providerModelId/);
 });
 
-test('session loss offers the shared connection action without exiting the app', () => {
-  assert.match(AUTH_GATE_SOURCE, /session\.connectRuntime\(\)/);
+test('a dropped connection detaches storage without closing the reader', () => {
+  assert.match(BOOTSTRAP_SOURCE, /detachStorybookStore/);
   assert.doesNotMatch(BOOTSTRAP_SOURCE, /app\.quit|window\.close/);
 });

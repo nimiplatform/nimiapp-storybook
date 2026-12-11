@@ -117,6 +117,7 @@ test('unconfigured text and image generation fail closed without dispatch', asyn
   }, null);
   assert.equal(text.ok, false);
   assert.equal(text.reason, 'ai-binding-missing');
+  assert.match(text.message, /侧边的 Nimi 按钮选择文字模型/u);
   assert.equal(dispatched, false);
 
   const image = await invokeStorybookImage({
