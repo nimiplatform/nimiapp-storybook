@@ -1,10 +1,6 @@
-## Current platform baseline (0.1.10)
+## Current platform baseline
 
-Storybook (`nimi.storybook`, public slug `storybook`) consumes published npm packages without local tarball overrides:
-- `@nimiplatform/app-tools` `^0.16.0-rc.12`
-- `@nimiplatform/sdk` `^0.24.0-rc.10`
-- `@nimiplatform/kit` `^0.24.0-rc.16` (with matching optional native binding)
-- `@nimiplatform/nimi-coding` `0.7.0`, `electron` `^45.4.1`, `vite` `^8.3.8`
+Use Node 24.24.0 or newer in the 24.x line and pnpm 10.34.9. Install the public SDK, App Shell, Kit and App Tools versions selected by the checked-in lockfile.
 
 ### Local development & hosted Web release
 

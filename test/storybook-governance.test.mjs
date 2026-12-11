@@ -16,7 +16,7 @@ test('storybook repository exposes nimicoding governance, v2 manifest, and produ
   assert.match(manifest, /^app_id: nimi\.storybook$/m);
   assert.match(manifest, /^carriers:/m);
   assert.equal(existsSync(path.join(root, 'NIMI_APP.md')), true);
-  assert.equal(existsSync(path.join(root, 'NIMI_APP.zh.md')), true);
+  assert.equal(existsSync(path.join(root, 'NIMI_APP.zh-CN.md')), true);
   assert.equal(existsSync(path.join(root, 'NIMI_APP.en.md')), false);
   assert.equal(existsSync(path.join(root, '.nimi/config/app-identity.yaml')), false);
   assert.equal(existsSync(path.join(root, '.nimi/config/build-profile.yaml')), false);

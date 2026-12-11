@@ -10,7 +10,7 @@ locales:
   en:
     display_name: Storybook
     summary: Read and create interactive stories where characters, choices, and narrative move together.
-  zh:
+  zh-CN:
     display_name: Storybook
     summary: 阅读和创作互动故事，让角色、选择与叙事共同推进故事体验。
 surface_tone: light
