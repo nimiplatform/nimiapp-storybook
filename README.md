@@ -1,91 +1,19 @@
-## Current platform baseline
-
-Use Node 24.24.0 or newer in the 24.x line and pnpm 10.34.9. Install the public SDK, App Shell, Kit and App Tools versions selected by the checked-in lockfile.
-
-### Local development & hosted Web release
-
-- Install: `pnpm install --frozen-lockfile`
-- Desktop (supervised by Nimi Home): `pnpm dev -- --list-registrations`, then `pnpm dev -- --resume <selector>`.
-- Web (local Realm): copy `.env.web.example` to `.env.web.local`, configure browser-trusted TLS files, and run `pnpm dev:web -- --realm local` (`https://127.0.0.1:4473`, client `nimi.storybook.web.dev`, local Realm `http://127.0.0.1:3002`). Local development origins require their own environment admission.
-- Hosted Web release candidate: set `NIMI_WEB_VERSION=<X.Y.Z>` and `NIMI_WEB_ARCHIVE=<path.zip>`, then run `pnpm run build:web:release` (`https://storybook.nimi.xyz`, client `nimi.storybook.web`, callback `https://storybook.nimi.xyz/`). Protected `web-v*` tags trigger `.github/workflows/nimi-web-release.yml` to publish immutable Web bundles for Registry admission.
-
-Desktop and Web use installed Kit session factories and the same Studio/Play renderer. Runtime owns identity-scoped storage and AIConfig. Same-identity disconnect retains already opened content and unsaved editor buffers; writes require an explicit valid connection. Identity loss clears private in-memory state. Queued saves and asynchronous imports/generation are scoped to the connection that started them; reconnect does not replay business operations.
-
-[App introduction and usage](NIMI_APP.md)
-
 # Storybook
 
-> An agentic interactive narrative engine and creative studio for living, branching stories.
+Choose a path through a story, save a checkpoint and try a different ending. Use [Play and Studio](NIMI_APP.md) or the [中文使用指南](NIMI_APP.zh-CN.md) to start reading or build your own story.
 
-Storybook is an interactive fiction platform built for both readers and creators. By combining a cinematic, choice-driven reading environment (**Play**) with a structured authoring workbench (**Studio**), Storybook lets you experience and craft branching narratives where AI-powered characters respond in character to your decisions.
+## Play
 
----
+Open a story from the shelf, import a character card or load a lorebook. Existing choices follow the rules of the authored story. Each run keeps its own conversation and branch history. Reading and choosing an existing branch work without a model.
 
-## Two Distinct Surfaces
+## Studio
 
-### 1. Play (游玩体验)
-- **Cinematic Reading**: Immerse yourself in built-in stories (such as *The Rainy Day Letter Shop / 雨天营业的信件店*) or import community story packages.
-- **Effortless Agency**: Contextual choices let you steer the narrative without typing, while optional free-form input lets you question characters and improvise whenever inspiration strikes.
-- **Flexible Narrative Modes**: In authored works, your choices shape scene progression and relationships according to the story's rules. You can also load standalone character cards for open-ended interaction without mandatory chapters or preset choices.
+Edit a scene, assign the cast and playtest the branches before exporting a story. For dialogue or a rewrite, choose a writing model with the Nimi button on the side. Inspect proposed edits and undo an accepted change if needed. A cloud writing model receives the context used by the selected operation.
 
-### 2. Studio (创作者工作台)
-- **From Notes to Living Worlds**: Convert unstructured notes, character cards, or short stories into a cohesive Storybook Bible.
-- **Agent Cast Orchestration**: Assign distinct behavioral constraints, worldviews, and speech habits to each character in your cast.
-- **Branch Topology & Validation**: Inspect scene progression and playtest available branches and lore consistency before exporting.
-- **Import & JSON Packaging**: Export prepared stories as JSON once they pass validation. The import screen accepts Character Card V2 (JSON or PNG), Storybook works (JSON), and Lorebooks (JSON) up to 8 MiB per file (these are story content files, not `.nimiapp` application installers).
+## Development
 
----
+Use the Node and pnpm versions in `package.json`. Run `pnpm install --frozen-lockfile` and open the supervised app with `pnpm dev` from a signed-in Nimi Home with Developer Mode enabled. Use `pnpm run dev:web` for the browser and the CLI's existing registration selector when returning to saved stories.
 
-## Technical Architecture & Engine
+Run `pnpm run typecheck`, `pnpm test`, `pnpm run lint` and `pnpm exec nimi-app check --production`. Build with `pnpm run build` or `pnpm run build:web:release`. Test branch history and export with separate runs of the same story.
 
-- **Storybook Engine**: App-owned narrative rule authority that derives scenario frames, active cast dynamics, and scene transcripts from a single canonical story package.
-- **AI Execution**: Uses Nimi Runtime's `ai.scenario.execute` with `text-generate`. Author-defined settings guide generation, though creators should still review outputs since model responses can occasionally contradict source constraints.
-- **Isolated Story Memory**: Run transcripts, player choices, and branch states stay strictly isolated within the project workspace rather than becoming shared LocalAgent memory. AI requests follow your selected Local or Cloud route.
-
----
-
-## Getting Started & Development
-
-### Prerequisites
-- Node.js ≥ 24, pnpm ≥ 10
-- Running Nimi Desktop with an active user account
-
-### Running in Development
-```bash
-# Install dependencies cleanly
-pnpm install --frozen-lockfile
-
-# Launch Desktop-supervised Electron shell
-pnpm dev:shell
-```
-
-### Verification & Testing
-```bash
-# Run unit tests and typechecking
-pnpm run test
-pnpm run typecheck
-
-# Validate story contracts and spec consistency
-pnpm run validate
-pnpm run local-audit
-
-# Package the application (build and package on the matching target host; use windows-x86_64 on Windows)
-pnpm exec nimi-app build --target macos-aarch64
-pnpm run pack --target macos-aarch64 --production
-```
-
----
-
-## Data Privacy & Storage
-
-- **Local Workspace**: Storybooks, drafts, and saved runs are held in the current user’s Runtime App storage. Exporting a story is a separate, explicit sharing action.
-- **Cloud Inference Context**: When Cloud inference is selected, the current request sends the relevant story and dialogue context to your selected provider.
-
----
-
-## Release & Verification Status
-
-- **Verified Publisher Release**: [v0.1.9](https://github.com/nimiplatform/nimiapp-storybook/releases/tag/v0.1.9)
-- **Registry Admission**: [#89](https://github.com/nimiplatform/nimi-app-registry/pull/89) (macOS arm64 and Windows x64)
-- **Recorded Toolchain Combination**: SDK 0.21.0, Kit/native 0.19.3, App Tools 0.12.1, Nimi Coding 0.6.5
-- **Previously Recorded Platform Checks**: macOS arm64 Catalog install and launch, text generation turn with character 青禾 in *雨天营业的信件店*, save/continue story persistence across restarts, and branching choice progression verified. (Windows GUI execution and Studio creator imports marked as `NOT-VERIFIED`).
+Earlier release links  [v0.1.9](https://github.com/nimiplatform/nimiapp-storybook/releases/tag/v0.1.9) · [#89](https://github.com/nimiplatform/nimi-app-registry/pull/89)
