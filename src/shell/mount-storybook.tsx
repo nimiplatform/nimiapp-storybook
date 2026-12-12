@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { getNimiShell, waitForNimiShell, type NimiShellElement } from '@nimiplatform/app-shell';
 import { NimiThemeProvider, NimiToaster, TooltipProvider } from '@nimiplatform/kit/ui';
-import { bindStorybookShell, notifyStorybookShellChanged } from './infra/storybook-nimi-client.js';
+import { bindStorybookShell, notifyStorybookShellChanged, storybookViewKey } from './infra/storybook-nimi-client.js';
 import { detachStorybookStore, resetStorybookStore } from '../storybook/store/native-repository.js';
 import { resetStorybookEditors } from '../storybook/store/editor-session.js';
 import { resetStorybookExperiences } from '../storybook/ai/storybook-experience.js';
@@ -20,7 +20,7 @@ const SHELL_EVENTS = [
 // @nimi-authority: rule.storybook.ia.r006
 export function mountStorybook(fileDelivery: StorybookFileDelivery) {
   const unbindFileDelivery = bindStorybookFileDelivery(fileDelivery);
-  let identityKey: string | undefined;
+  let viewKey: string | undefined;
   let connectionKey: string | undefined;
   let disposed = false;
   let boundShell: NimiShellElement | null = null;
@@ -28,16 +28,16 @@ export function mountStorybook(fileDelivery: StorybookFileDelivery) {
 
   const project = (shell: NimiShellElement) => {
     const state = shell.snapshot;
-    const nextIdentity = state.identity.status === 'signed-in' ? state.identity.viewKey : undefined;
+    const nextViewKey = storybookViewKey(shell);
     const nextConnection = state.runtime.status === 'connected' ? state.runtime.scope.viewKey : undefined;
-    if (identityKey !== nextIdentity) {
+    if (viewKey !== nextViewKey) {
       resetStorybookStore();
       resetStorybookEditors();
       resetStorybookExperiences();
     } else if (connectionKey !== nextConnection) {
       detachStorybookStore();
     }
-    identityKey = nextIdentity;
+    viewKey = nextViewKey;
     connectionKey = nextConnection;
     notifyStorybookShellChanged();
   };

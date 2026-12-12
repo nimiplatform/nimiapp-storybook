@@ -118,8 +118,15 @@ export function StorybookApp() {
         </aside>
       )}
       <main className="sb-main">
+        {contentError && scope && (
+          <div className="sb-notice" role="alert">
+            <p>书架未能重新连接，当前编辑内容已保留。重新连接后再保存。</p>
+            <p>{contentError}</p>
+            <button type="button" className="sb-quiet-button" onClick={openContent}>重新打开书架</button>
+          </div>
+        )}
         {navigationError && <p className="sb-notice" role="alert">{navigationError}</p>}
-        {!scope && <p className="sb-notice" role="status">可继续阅读已打开的内容。保存或继续对话前，请用侧边的 Nimi 按钮重新连接。</p>}
+        {!scope && <p className="sb-notice" role="status">可继续阅读已打开的内容。保存或继续对话前，请在 Nimi Center 重新连接。</p>}
         {surface === 'play' ? (
           playView.screen === 'library' ? (
             <PlayHome

@@ -1,5 +1,6 @@
+import { ModelRecovery } from '../model-recovery.js';
 import { captureStorybookWriteScope } from '../../store/native-repository.js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -48,7 +49,7 @@ export function PlayRun({
 }) {
   const [record, setRecord] = useState<RunRecord | null>(() => getRun(runId));
   const [freeText, setFreeText] = useState('');
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<ReactNode>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [talk, setTalk] = useState(false);
@@ -234,7 +235,10 @@ export function PlayRun({
       if (outcome.status === 'REJECTED' || !outcome.record.coreOutput) {
         await persist({ ...latest, narrative: outcome.envelope });
         setFreeText(text);
-        setNotice('这次对话没有接通。可以重试，或选择下方的行动继续故事。');
+        setNotice(<>
+          这次对话没有接通。可以重试，或选择下方的行动继续故事。
+          <ModelRecovery reason={outcome.record.provenance.generateReason} />
+        </>);
         return;
       }
       const reply = outcome.record.coreOutput.spineEvents.map((e) => e.text).join('\n');

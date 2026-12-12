@@ -59,7 +59,7 @@ test('official development path uses Desktop-supervised managed-web carrier with
   assert.match(MANIFEST, /title_bar_style: native/);
 });
 
-test('platform entries delegate identity, connection, and model drawer to host-injected nimi-shell', () => {
+test('platform entries delegate identity, connection, and Nimi Center to host-injected nimi-shell', () => {
   assert.match(INDEX_HTML, /<nimi-shell><\/nimi-shell>/);
   assert.match(read('src/main.tsx'), /configureStorybookExternalLinkProtocols\(\['https:'\]\)/);
   assert.match(read('src/main.tsx'), /mountStorybook/);
@@ -95,8 +95,8 @@ test('authenticated Storybook uses the admitted protected text and AIConfig carr
   assert.match(RUNTIME_PLATFORM_SOURCE, /status: 'ready'/);
   assert.match(RUNTIME_PLATFORM_SOURCE, /state\.runtime\.scope\.client/);
   assert.match(RUNTIME_AI_SOURCE, /client\.ai\.scenario\.execute/);
-  assert.match(RUNTIME_AI_SOURCE, /selection:\s*\{\s*slotId:\s*STORYBOOK_MAIN_AI_SLOT_ID\s*\}/);
-  assert.match(RUNTIME_AI_SOURCE, /loadStorybookAIConfig\(client\.aiConfig,\s*STORYBOOK_MAIN_AI_SLOT_ID\)/);
+  assert.match(RUNTIME_AI_SOURCE, /selection:\s*\{\s*slotId:\s*STORYBOOK_MAIN_AI_SLOT_ID,\s*expectedRevision:\s*snapshot\.revision\s*\}/);
+  assert.match(RUNTIME_AI_SOURCE, /loadStorybookAIConfig\(client\.aiConfig\)/);
   assert.doesNotMatch(RUNTIME_AI_SOURCE, /client\.runtime|client\.features|createNimiRuntimeAIModel/);
 });
 

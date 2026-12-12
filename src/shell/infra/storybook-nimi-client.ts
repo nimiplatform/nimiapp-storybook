@@ -1,5 +1,4 @@
 import {
-  getNimiShell,
   type NimiAppSessionSnapshot,
   type NimiShellElement,
 } from '@nimiplatform/app-shell';
@@ -7,6 +6,7 @@ import type { NimiAppRuntimeClient } from '@nimiplatform/sdk';
 
 export type StorybookShellView = Readonly<{
   snapshot: NimiAppSessionSnapshot;
+  viewKey: string | undefined;
 }>;
 
 const DEFAULT_DISCONNECTED_SNAPSHOT: NimiAppSessionSnapshot = Object.freeze({
@@ -21,10 +21,18 @@ const DEFAULT_DISCONNECTED_SNAPSHOT: NimiAppSessionSnapshot = Object.freeze({
 let boundShell: NimiShellElement | null = null;
 const listeners = new Set<() => void>();
 
+export function storybookViewKey(shell: NimiShellElement): string | undefined {
+  const { identity, webView } = shell.snapshot;
+  if (identity.status !== 'signed-in' || shell.snapshot.pendingRevocation) return undefined;
+  if (shell.bootstrap.carrier !== 'hosted-web') return identity.viewKey;
+  return webView ? JSON.stringify([identity.viewKey, webView.viewKey]) : undefined;
+}
+
 function readView(): StorybookShellView {
-  const shell = boundShell ?? getNimiShell();
+  const shell = boundShell;
   return Object.freeze({
     snapshot: shell?.snapshot ?? DEFAULT_DISCONNECTED_SNAPSHOT,
+    viewKey: shell ? storybookViewKey(shell) : undefined,
   });
 }
 
@@ -44,16 +52,12 @@ export function notifyStorybookShellChanged(): void {
   emitChange();
 }
 
-function getStorybookShell(): NimiShellElement | null {
-  return boundShell ?? getNimiShell();
-}
-
 export function getStorybookShellView(): StorybookShellView {
   return cachedView;
 }
 
 export function getStorybookShellSnapshot(): NimiAppSessionSnapshot {
-  return getStorybookShell()?.snapshot ?? DEFAULT_DISCONNECTED_SNAPSHOT;
+  return boundShell?.snapshot ?? DEFAULT_DISCONNECTED_SNAPSHOT;
 }
 
 export function subscribeStorybookShell(listener: () => void): () => void {

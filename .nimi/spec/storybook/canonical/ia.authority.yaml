@@ -13,12 +13,12 @@ units:
   - id: definition.storybook.ia.settings
     kind: definition
     title: Settings surface
-    meaning: Settings is the platform and app infrastructure surface that owns auth-visible state and Runtime-owned App AIConfig presentation through Nimi Kit and SDK.
+    meaning: Nimi Center is the shared App Shell surface for identity, connection and model configuration. Storybook owns its reading and creation controls.
   - id: rule.storybook.ia.r001
     kind: rule
     title: Primary product split
     modality: must
-    statement: Storybook has Studio for creators and Play for ordinary play as its two primary product surfaces, while Settings remains platform and app infrastructure rather than a third product authoring surface.
+    statement: Storybook has Studio for creators and Play for ordinary play as its two primary product surfaces, while Nimi Center remains platform infrastructure rather than a third product authoring surface.
     condition: Whenever Storybook information architecture or navigation is defined.
     failure: Reject information architecture that merges creator and player responsibilities or makes Settings a product authoring surface.
     relations:
@@ -32,7 +32,7 @@ units:
     kind: rule
     title: Local reading without an AI session
     modality: must
-    statement: Valid prepared stories, saved runs and creator drafts remain readable from admitted Nimi storage or already loaded snapshots while the same verified identity remains and AI execution or its connection is unavailable. Cold start requires an admitted content connection; missing storage exposes connection recovery without browser persistence fallback. Settings distinguishes identity, connection and AI configuration, and explains that ending identity clears unsaved in-memory work. Identity loss or account change clears private views and caches; old operations cannot publish into a new identity.
+    statement: Valid prepared stories, saved runs and creator drafts remain readable from admitted Nimi storage or already loaded snapshots while the same verified identity remains and AI execution or its connection is unavailable. Cold start requires an admitted content connection; missing storage exposes connection recovery without browser persistence fallback. Nimi Center distinguishes identity, connection and AI configuration. Web retains work during transient disconnection only for the same admitted webView and signed-in identity. Closing or replacing that view clears private content and unsaved work. Identity loss or account change clears private views and caches; old operations cannot publish into a new identity.
     condition: Whenever the Runtime session is absent, checking, or unavailable.
     failure: Preserve local work and expose a recoverable connection action without manufacturing an authenticated session or generated content.
     relations:
@@ -93,9 +93,9 @@ units:
     kind: rule
     title: Settings responsibility
     modality: must
-    statement: Settings owns auth-visible state and Runtime-owned App AIConfig presentation through Nimi Kit and SDK without duplicating Runtime account truth, permission truth, or release truth.
-    condition: Whenever Settings presents authentication or AI configuration state.
-    failure: Reject duplicated account, permission, or release truth and expose infrastructure state only through Nimi Kit or SDK surfaces.
+    statement: App Shell owns sign-in, account and connection controls and presents Runtime-owned App AIConfig in Nimi Center. Storybook may link text failures to the main slot and must keep reading, editing and generation independent of model selection changes.
+    condition: Whenever Storybook presents access or AI recovery.
+    failure: Reject duplicated account, permission, or release truth and expose infrastructure state only through App Shell and public SDK surfaces.
     relations:
       - type: applies_to
         target: definition.storybook.ia.settings

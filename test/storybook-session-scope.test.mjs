@@ -35,6 +35,32 @@ test('disconnect keeps verified-identity read cache, rejects writes, and allows 
   assert.equal((await storage.read(api.recordPath('drafts', 'one'))).text, 'unsaved');
 });
 
+test('a failed library re-open keeps the editor and cache, and only explicit retry and save write the draft', async () => {
+  const storage = files();
+  await api.initializeStorybookStore(storage);
+  await api.putRecord('drafts', 'one', { text: 'saved' });
+  const editor = api.sharedEditorSession('one', () => ({ text: 'saved' }), v => api.putRecord('drafts', 'one', v));
+  api.detachStorybookStore();
+  let attempts = 0;
+  const next = { ...storage, async list(prefix) {
+    if (++attempts === 1) throw new Error('Library unavailable');
+    return storage.list(prefix);
+  } };
+  await assert.rejects(api.initializeStorybookStore(next), /Library unavailable/);
+  assert.equal(api.isStorybookStoreReady(), true);
+  assert.equal(api.getRecord('drafts', 'one').text, 'saved');
+  await assert.rejects(editor.update(() => ({ text: 'unsaved' })), /连接已变化/);
+  assert.equal(attempts, 1);
+  assert.equal(editor.getSnapshot().value.text, 'unsaved');
+  await api.initializeStorybookStore(next);
+  assert.equal(attempts, 2);
+  assert.equal(api.sharedEditorSession('one', () => ({}), () => {}), editor);
+  assert.equal(editor.getSnapshot().value.text, 'unsaved');
+  assert.equal((await storage.read(api.recordPath('drafts', 'one'))).text, 'saved');
+  await editor.flush();
+  assert.equal((await storage.read(api.recordPath('drafts', 'one'))).text, 'unsaved');
+});
+
 test('in-flight write stays on old storage; queued writes and old read results never populate another identity', async () => {
   const old = files(), next = files(), entered = deferred(), release = deferred();
   let writes = 0;

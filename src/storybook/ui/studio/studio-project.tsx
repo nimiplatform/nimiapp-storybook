@@ -1,3 +1,4 @@
+import { ModelRecovery } from '../model-recovery.js';
 import { captureStorybookWriteScope } from '../../store/native-repository.js';
 import { deliverStorybookJson } from '../../../shell/infra/storybook-file-delivery.js';
 import { useEffect, useRef, useState } from 'react';
@@ -56,7 +57,8 @@ export function StudioProject({
   const busy = editor.operation?.kind ?? null;
   const chapterPhase = editor.operation?.phase ?? 'writing';
   const started = useRef(false);
-  const notice = editor.notice ?? record?.generationRuns?.at(-1)?.provenance.message ?? null;
+  const lastGeneration = record?.generationRuns?.at(-1)?.provenance;
+  const notice = editor.notice ?? lastGeneration?.message ?? null;
   const setNotice = (message: string | null) => editor.session.setNotice(message ?? undefined);
   const [tab, setTab] = useState<StudioTab>('workbench');
   const [elapsed, setElapsed] = useState(0);
@@ -232,6 +234,7 @@ export function StudioProject({
       {notice && (
         <div role="alert" className="sb-notice">
           <p>{notice}</p>
+          {lastGeneration?.message === notice && <ModelRecovery reason={lastGeneration.reason} />}
         </div>
       )}
       {hasChapters && (

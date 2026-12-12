@@ -8,7 +8,7 @@ Open a story from the shelf, import a character card or load a lorebook. Existin
 
 ## Studio
 
-Edit a scene, assign the cast and playtest the branches before exporting a story. For dialogue or a rewrite, choose a writing model with the Nimi button on the side. Inspect proposed edits and undo an accepted change if needed. A cloud writing model receives the context used by the selected operation.
+Edit a scene, assign the cast and playtest the branches before exporting a story. For dialogue or a rewrite, choose a writing model in Nimi Center under AI Models. Inspect proposed edits and undo an accepted change if needed. A cloud writing model receives the context used by the selected operation.
 
 ## Development
 

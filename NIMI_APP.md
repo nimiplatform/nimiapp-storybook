@@ -8,7 +8,7 @@ Choose a story from the shelf and follow a branch. Import character cards and lo
 
 - **Desktop App**: Open Storybook from the Nimi Home app library. It automatically uses your active Nimi Home account.
 - **Hosted Web**: Open Storybook from the [Nimi App Storefront](https://nimi.ai/apps/storybook) or [storybook.nimi.xyz](https://storybook.nimi.xyz/), sign in via the official Nimi account page, and connect to your primary PC's Runtime. On first connection from this Web origin, review and approve the source once in Nimi Home on your primary PC (**Settings → Account Security → Remote access**).
-- **Host PC & AI Model Setup**: Keep Nimi Home and Runtime running on your primary PC. You can read authored branches without a model once the story loads. For character chat, improvisation or adaptation, choose a text model with the Nimi button on the side. Save before signing out.
+- **Host PC & AI Model Setup**: Keep Nimi Home and Runtime running on your primary PC. You can read authored branches without a model once the story loads. For character chat, improvisation or adaptation, open AI Models in Nimi Center and choose a text model. Save before signing out.
 
 ---
 

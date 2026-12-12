@@ -4,7 +4,6 @@
 // fabricated artifact. Runtime route class and portable App AIConfig fingerprint
 // are provenance only; provider/model identity remains Runtime-owned.
 
-import type { NimiPortableAppAIConfig } from '@nimiplatform/sdk/ai';
 import type { StorybookRuntimePlatformClient } from '../../shell/auth/runtime-platform.js';
 import { mintId } from '../engine/ids.js';
 import { invokeStorybookText, invokeStorybookImage } from './storybook-runtime-invokers.js';
@@ -24,11 +23,10 @@ function startRun(projectId: string, kind: GenerationRunKind, request: Record<st
 export async function generateBibleDraft(
   client: StorybookRuntimePlatformClient,
   input: { projectId: string; premise: string; styleHint?: string; now: string },
-  config?: NimiPortableAppAIConfig | null,
 ): Promise<GenerationOutcome<string>> {
   const run = startRun(input.projectId, 'bible-draft', { premise: input.premise, styleHint: input.styleHint });
   const directive = '你是一个互动叙事的设定助理。请基于给定前提，产出一段简洁、可被创作者审阅的 Storybook Bible 草案（世界、基调、风格指纹、节奏）。不要编造与前提冲突的硬设定。';
-  const result = await invokeStorybookText(client, { prompt: input.premise + (input.styleHint ? `\n风格倾向：${input.styleHint}` : ''), directive, surfaceId: 'nimi.storybook.studio.bible' }, config);
+  const result = await invokeStorybookText(client, { prompt: input.premise + (input.styleHint ? `\n风格倾向：${input.styleHint}` : ''), directive, surfaceId: 'nimi.storybook.studio.bible' });
   if (!result.ok) {
     return { ...result, run: { ...run, provenance: { at: input.now, status: 'unavailable', reason: result.reason } } };
   }
@@ -39,12 +37,11 @@ export async function generateBibleDraft(
 export async function generateSceneText(
   client: StorybookRuntimePlatformClient,
   input: { projectId: string; contextLines: string[]; instruction: string; now: string },
-  config?: NimiPortableAppAIConfig | null,
 ): Promise<GenerationOutcome<string>> {
   const run = startRun(input.projectId, 'scene-text', { instruction: input.instruction });
   const directive = '你在一个受约束的互动叙事运行中生成场景文本。仅依据提供的上下文，不要引入新的硬设定或泄露私密事实。';
   const prompt = `${input.contextLines.join('\n')}\n\n指令：${input.instruction}`;
-  const result = await invokeStorybookText(client, { prompt, directive, surfaceId: 'nimi.storybook.play.scene' }, config);
+  const result = await invokeStorybookText(client, { prompt, directive, surfaceId: 'nimi.storybook.play.scene' });
   if (!result.ok) {
     return { ...result, run: { ...run, provenance: { at: input.now, status: 'unavailable', reason: result.reason } } };
   }
@@ -55,11 +52,10 @@ export async function generateSceneText(
 export async function generateChoiceSuggestions(
   client: StorybookRuntimePlatformClient,
   input: { projectId: string; nodeText: string; count: number; now: string },
-  config?: NimiPortableAppAIConfig | null,
 ): Promise<GenerationOutcome<string[]>> {
   const run = startRun(input.projectId, 'choice-suggestions', { count: input.count });
   const directive = `为当前场景生成 ${input.count} 个简短、互不重复的玩家选项，每行一个，不要编号。选项应可让玩家在不打字的情况下推进。`;
-  const result = await invokeStorybookText(client, { prompt: input.nodeText, directive, surfaceId: 'nimi.storybook.play.choices' }, config);
+  const result = await invokeStorybookText(client, { prompt: input.nodeText, directive, surfaceId: 'nimi.storybook.play.choices' });
   if (!result.ok) {
     return { ...result, run: { ...run, provenance: { at: input.now, status: 'unavailable', reason: result.reason } } };
   }

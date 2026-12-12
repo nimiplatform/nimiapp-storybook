@@ -5,11 +5,11 @@ units:
   - id: definition.storybook.runtime-ai.runtime-session
     kind: definition
     title: Nimi-mediated Runtime session
-    meaning: A Storybook Runtime session uses the Nimi SDK and Kit through the protected Desktop-supervised carrier or an admitted direct remote App carrier. Nimi owns identity, admission and credentials; Storybook observes the verified identity and current consumption scope without creating another account system. A technical connection is separate from identity and does not itself establish model readiness.
+    meaning: A Storybook Runtime session uses the Nimi SDK and App Shell through the Home-managed Web carrier or an admitted direct remote App carrier. Nimi owns identity, admission and credentials; Storybook observes the verified identity and current consumption scope without creating another account system. A technical connection is separate from identity and does not itself establish model readiness.
   - id: definition.storybook.runtime-ai.ai-config
     kind: definition
     title: Runtime-owned App AIConfig
-    meaning: Runtime-owned App AIConfig stores portable capability intent surfaced through Kit model configuration UI, while Runtime owns implementation selection, authorization binding, and credential custody.
+    meaning: Runtime-owned App AIConfig stores portable capability intent surfaced through Nimi Center, while Runtime owns implementation selection, authorization binding, and credential custody.
   - id: definition.storybook.runtime-ai.typed-unavailable
     kind: definition
     title: Typed generation unavailability
@@ -42,7 +42,7 @@ units:
     kind: rule
     title: Runtime account boundary
     modality: must
-    statement: Storybook establishes or resumes Runtime access through the standard Kit Desktop or Web factory and the corresponding public SDK carrier. Native Desktop remains Home-managed; Web uses the official Nimi login and separately admitted source with first Home confirmation. Storybook performs no private registration, credential custody, self-authorization or first-party account brokering.
+    statement: Storybook establishes or resumes Runtime access through App Shell for Desktop or Web and the corresponding public SDK carrier. Desktop remains Home-managed; Web uses the official Nimi login and separately admitted source with first Home confirmation. Storybook performs no private registration, credential custody, self-authorization or first-party account brokering.
     condition: Whenever Storybook establishes or resumes an authenticated Runtime session.
     failure: Report the unavailable selected carrier or missing source/identity/connection without simulating a native bridge, granting permissions or replaying business requests.
     relations:
@@ -60,7 +60,7 @@ units:
     kind: rule
     title: No OAuth exchange surface
     modality: must_not
-    statement: Storybook implements its own OAuth/token exchange or exposes first-party credential methods through an app bridge; remote identity instead uses the platform-owned SDK/Kit scoped App flow.
+    statement: Storybook implements its own OAuth/token exchange or exposes first-party credential methods through an app bridge; remote identity instead uses the platform-owned SDK and App Shell scoped flow.
     condition: Whenever a Storybook authentication or app bridge surface is defined or invoked.
     failure: Reject the exchange surface or auth shim and establish no app-owned authenticated session.
     relations:
@@ -70,7 +70,7 @@ units:
     kind: rule
     title: App AIConfig ownership
     modality: must
-    statement: Runtime-owned App AIConfig stores Storybook portable capability intent through Kit model configuration UI, while Runtime owns implementation selection and Storybook owns neither provider routing, authorization binding, credential custody, nor model truth.
+    statement: Runtime-owned App AIConfig stores Storybook portable capability intent through Nimi Center. Each text request uses the main slot with the revision of the same read-only snapshot that supplied the recorded route and configuration fingerprint. Changed revisions require a new user request. Runtime owns implementation selection and Storybook owns neither provider routing, authorization binding, credential custody, nor model truth.
     condition: Whenever capability intent, model configuration, or execution selection is displayed, resolved, or used.
     failure: Treat model configuration as unavailable and expose no app-local provider route when Runtime-owned App AIConfig cannot govern the capability intent.
     relations:

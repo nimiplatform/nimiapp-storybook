@@ -8,7 +8,7 @@
 
 - **桌面版**：从 Nimi Home 的应用列表打开，自动沿用 Home 当前登录账号。
 - **网页版**：从 [Nimi 应用页](https://nimi.ai/apps/storybook) 或 [Storybook 网页版](https://storybook.nimi.xyz/) 进入，通过 Nimi 官方页面登录并连接此账号的主 Runtime；首次接入该网页来源需要在主 PC 的 Nimi Home（**Settings → Account Security → Remote access**）核对并允许一次。
-- **主机与模型要求**：请保持主电脑上的 Nimi Home 和 Runtime 运行。故事加载后，阅读和选择已有分支无需模型。即兴对话或改编原文时，点侧边的 Nimi 按钮选择文字模型。退出前请先保存。
+- **主机与模型要求**：请保持主电脑上的 Nimi Home 和 Runtime 运行。故事加载后，阅读和选择已有分支无需模型。即兴对话或改编原文时，在 Nimi Center 的「AI 模型」中选择文字模型。退出前请先保存。
 
 ---
 

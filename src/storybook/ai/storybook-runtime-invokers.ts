@@ -52,10 +52,14 @@ type ResolvedTextIntent = {
   readonly maxTokens?: number;
 };
 
-export function resolveStorybookTextIntent(
-  config: NimiPortableAppAIConfig | null,
+function missingTextBinding() {
+  return storybookAIUnavailable('text.generate', 'ai-binding-missing', userMessageForRuntimeFailure('ai-binding-missing'));
+}
+
+function resolveStorybookTextIntent(
+  config: NimiPortableAppAIConfig,
 ): ResolvedTextIntent | StorybookAIUnavailable {
-  const intent = config?.capabilities.find(
+  const intent = config.capabilities.find(
     (entry) => entry.capabilityContract === STORYBOOK_TEXT_GENERATE_CAPABILITY_ID,
   );
   if (
@@ -64,11 +68,7 @@ export function resolveStorybookTextIntent(
       && intent.route.oneofKind !== 'cloud'
       && intent.route.oneofKind !== 'external')
   ) {
-    return storybookAIUnavailable(
-      'text.generate',
-      'ai-binding-missing',
-      userMessageForRuntimeFailure('ai-binding-missing'),
-    );
+    return missingTextBinding();
   }
   const defaults = runtimeAIConfigStructToJson(intent.defaults);
   const temperature = optionalNumber(defaults.temperature, 0, 2, 'temperature');
@@ -150,7 +150,6 @@ export async function invokeStorybookText(
     context?: string[];
     signal?: AbortSignal;
   },
-  config?: NimiPortableAppAIConfig | null,
 ): Promise<StorybookTextResult> {
   if (!REGISTERED_TEXT_SURFACES.has(input.surfaceId)) {
     return storybookAIUnavailable(
@@ -161,11 +160,9 @@ export async function invokeStorybookText(
   }
   try {
     input.signal?.throwIfAborted();
-    const resolved = resolveStorybookTextIntent(
-      config === undefined
-        ? await loadStorybookAIConfig(client.aiConfig, STORYBOOK_MAIN_AI_SLOT_ID)
-        : config,
-    );
+    const snapshot = await loadStorybookAIConfig(client.aiConfig);
+    if (!snapshot) return missingTextBinding();
+    const resolved = resolveStorybookTextIntent(snapshot.config);
     if ('ok' in resolved) return resolved;
     input.signal?.throwIfAborted();
     const request = buildStorybookTextInput({
@@ -182,7 +179,7 @@ export async function invokeStorybookText(
     const result = await client.ai.scenario.execute(
       { type: 'text-generate', ...request },
       {
-        selection: { slotId: STORYBOOK_MAIN_AI_SLOT_ID },
+        selection: { slotId: STORYBOOK_MAIN_AI_SLOT_ID, expectedRevision: snapshot.revision },
         ...(input.signal ? { signal: input.signal } : {}),
       },
     );
@@ -249,7 +246,7 @@ export async function invokeStorybookImage(input: {
 function reasonFromSdkError(error: unknown): StorybookAIUnavailableReason {
   const reason =
     error && typeof error === 'object'
-      ? String((error as { reasonCode?: unknown }).reasonCode || '')
+      ? String((error as { reasonCode?: unknown }).reasonCode || '').toUpperCase().replaceAll('-', '_')
       : '';
   if (reason === 'STORYBOOK_TEXT_INPUT_INVALID') return 'input-invalid';
   if (reason.includes('AUTH_CONTEXT_MISSING')) return 'auth-context-missing';
@@ -257,6 +254,7 @@ function reasonFromSdkError(error: unknown): StorybookAIUnavailableReason {
     return 'principal-unauthorized';
   }
   if (reason.includes('METHOD_UNAVAILABLE')) return 'sdk-method-unavailable';
+  if (reason === 'AI_CONFIG_REVISION_CONFLICT') return 'ai-config-changed';
   if (reason.includes('AI_CONFIG_NOT_FOUND')) return 'ai-binding-missing';
   return 'runtime-call-failed';
 }
@@ -265,9 +263,11 @@ function userMessageForRuntimeFailure(reason: StorybookAIUnavailableReason): str
   switch (reason) {
     case 'auth-context-missing':
     case 'principal-unauthorized':
-      return '请用侧边的 Nimi 按钮重新登录后重试。';
+      return '请在 Nimi Center 重新登录后重试。';
+    case 'ai-config-changed':
+      return '本次生成时文字模型配置发生了变化，输入已保留。';
     case 'ai-binding-missing':
-      return '点侧边的 Nimi 按钮选择文字模型，然后重试。';
+      return '本次生成没有可用的文字模型，输入已保留。';
     case 'input-invalid':
       return '文本生成输入不符合当前限制。';
     case 'sdk-method-unavailable':
