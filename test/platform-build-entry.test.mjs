@@ -7,13 +7,14 @@ import { build } from 'vite';
 import { parse } from 'yaml';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const { version } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
 const manifestSource = parse(readFileSync(path.join(root, 'nimi.app.yaml'), 'utf8'));
 
 const EXPECTED_WEB_BUNDLE_MANIFEST = {
   format: 'nimi.web-bundle/v1',
   app_id: 'nimi.storybook',
   slug: 'storybook',
-  version: '0.1.11',
+  version,
   client_id: 'nimi.storybook.web',
   origin: 'https://storybook.nimi.xyz',
   redirect_uri: 'https://storybook.nimi.xyz/',
@@ -39,7 +40,7 @@ const EXPECTED_WEB_BUNDLE_MANIFEST = {
     appId: 'nimi.storybook',
     slug: 'storybook',
     description: manifestSource.locales.en.summary,
-    iconUrl: '/_releases/0.1.11/app-icon.png',
+    iconUrl: `/_releases/${version}/app-icon.png`,
     introductionUrl: `https://nimi.ai/apps/${manifestSource.public_slug}`,
     displayName: 'Storybook',
     clientId: 'nimi.storybook.web',
@@ -97,10 +98,8 @@ test('web local-dev build starts from its web entry', async () => {
 });
 
 test('web hosted release build enforces published dependencies and projects storybook v2 bundle identity', async () => {
-
-
   const result = await withEnv(
-    { NIMI_DEV_REALM: undefined, NIMI_WEB_VERSION: '0.1.11', NIMI_WEB_ARCHIVE: undefined },
+    { NIMI_DEV_REALM: undefined, NIMI_WEB_VERSION: version, NIMI_WEB_ARCHIVE: undefined },
     () =>
       build({
         root,
@@ -124,7 +123,7 @@ test('web hosted release build enforces published dependencies and projects stor
   const manifest = JSON.parse(manifestAsset.source);
   assert.deepEqual(manifest, EXPECTED_WEB_BUNDLE_MANIFEST);
   assert.ok(
-    output.some(item => item.fileName.startsWith('_releases/0.1.11/assets/') && item.fileName.endsWith('.js')),
-    'versioned JS asset missing under _releases/0.1.11/assets/',
+    output.some(item => item.fileName.startsWith(`_releases/${version}/assets/`) && item.fileName.endsWith('.js')),
+    `versioned JS asset missing under _releases/${version}/assets/`,
   );
 });
