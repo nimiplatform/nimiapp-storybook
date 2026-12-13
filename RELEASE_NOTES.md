@@ -1,3 +1,8 @@
+## 0.1.12
+
+- 从阅读页或创作间打开 Nimi 中心设置叙事模型。重新连接后，在同一账户下继续编辑当前草稿。
+- 优化故事分支与创作间的操作说明，便于区分查看、编辑和保存。
+
 ## 0.1.10 · Storefront 展示资料、0.24 RC 载体与 Hosted Web 基线
 
 - 同步原生端与托管 Web 端（`0.1.10`，`storybook.nimi.xyz`）产品基线，升级至公开 `@nimiplatform/app-tools` `0.16.0-rc.12`，沿用 `@nimiplatform/sdk` `0.24.0-rc.10` 与 `@nimiplatform/kit` `0.24.0-rc.16`，共享统一的 `nimi.storybook` 身份、主 PC Runtime 应用私有存储与 AIConfig 配置面。

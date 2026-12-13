@@ -1,17 +1,6 @@
 # Release Process
 
-Storybook is admitted and launched as a Desktop-supervised Electron local app.
-
-This document describes the manual / GitHub-Actions release flow for the
-standalone single-app layout.
-
-The macOS bundle displays **Storybook** and derives its ICNS icon from
-`assets/app-icon.png`. Its internal `.app` path and executable remain
-`nimiapp-storybook-shell`. `CFBundleName` also retains the executable name so Electron can resolve its
-Helper App. The packaging hook sets `CFBundleDisplayName` after
-Electron Packager's name rewrite and before ad-hoc signing. Ad-hoc sealing is
-not Developer ID signing or notarization; package checks do not establish
-platform admission or installed-app acceptance.
+Storybook uses Nimi’s shared desktop carrier. The `managed-web` declaration in `nimi.app.yaml` produces one `desktop-universal` package for Windows x64 and macOS arm64. The hosted Web workflow builds a separate static archive.
 
 ## Triggers
 
@@ -45,29 +34,26 @@ The version string lives in `package.json`:
 ## Pre-flight Checklist
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
+pnpm exec nimi-app sync
 pnpm exec nimicoding sync --check
 pnpm nimicoding:doctor
 pnpm run spec:authority:check
 pnpm run spec:authority:compile
-pnpm run check
-pnpm run build
-pnpm run validate
+pnpm run lint
 pnpm run local-audit
-pnpm run pack
+pnpm exec nimi-app check --production
+pnpm exec nimi-app test
+pnpm exec nimi-app build --target desktop-universal --production
+pnpm exec nimi-app pack --target desktop-universal --production
+pnpm exec nimi-app pack --aggregate
 ```
 
-## Tag Flow
+## Publication prerequisites
 
-```bash
-NEW_VERSION=0.1.0
-npm version --no-git-tag-version "$NEW_VERSION"
-git add package.json CHANGELOG.md
-git commit -m "release: v$NEW_VERSION"
-git tag -a "v$NEW_VERSION" -m "Storybook v$NEW_VERSION"
-git push origin main
-git push origin "v$NEW_VERSION"
-```
+Protect `v*` and `web-v*` against tag updates and deletion. Enable immutable releases and configure the repository secret `NIMI_REPOSITORY_ADMIN_TOKEN` with read-only Administration access for the settings check.
+
+After release approval, use the protected default branch commit. The desktop workflow takes an annotated `v<version>` matching `package.json`. The hosted Web workflow takes `web-vX.Y.Z` and runs `pnpm run build:web:release` with the version and archive path from the workflow. Verify each release before submitting it to the Registry.
 
 ## Governance Projection Sync
 
