@@ -43,6 +43,7 @@ metadata:
     schema_version: 2
     default_locale: en
     primary_genre: ai-games
+    tag_ids: [interactive-fiction]
     brand:
       accent_color: "#365B45"
       surface_tone: dark
