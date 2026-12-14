@@ -18,7 +18,7 @@
     "build": "pnpm run typecheck && pnpm run build:renderer",
     "lint": "pnpm run typecheck && eslint . --max-warnings 0",
     "test": "node --test test/*.test.mjs",
-    "check": "pnpm run typecheck && pnpm run test && pnpm run lint",
+    "check": "pnpm run lint && pnpm run test",
     "validate": "nimi-app check",
     "local-audit": "node scripts/local-audit.mjs",
     "pack": "nimi-app pack",
