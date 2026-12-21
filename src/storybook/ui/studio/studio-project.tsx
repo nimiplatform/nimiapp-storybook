@@ -1,5 +1,7 @@
 import { ModelRecovery } from '../model-recovery.js';
 import { captureStorybookWriteScope } from '../../store/native-repository.js';
+import { STORYBOOK_MAIN_AI_SLOT_ID } from '../../../shell/ai/storybook-ai-requirements.js';
+import { requestStorybookRuntime } from '../../../shell/infra/storybook-nimi-client.js';
 import { deliverStorybookJson } from '../../../shell/infra/storybook-file-delivery.js';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -79,7 +81,7 @@ export function StudioProject({
       !record.foundationDraft
     ) {
       started.current = true;
-      void draftFoundation();
+      void draftFoundation(true);
     }
   }, []); // A retained draft is never regenerated merely by navigating back.
   async function saveAndSet(change: (current: StoredProjectRecord) => StoredProjectRecord) {
@@ -88,8 +90,25 @@ export function StudioProject({
       return change(current);
     });
   }
-  async function draftFoundation() { try { await generateProjectFoundation(projectId); } catch (e) { setNotice(e instanceof Error ? e.message : '构思未完成。'); } }
-  async function generateChapter(revise = false) { try { await generateProjectChapter(projectId, revise); setTab('playtest'); } catch (e) { setNotice(e instanceof Error ? e.message : '章节未完成。'); } }
+  async function draftFoundation(silent = false) {
+    const gate = await requestStorybookRuntime({
+      feature: 'AI 提炼故事设定',
+      action: 'ai',
+      slotId: STORYBOOK_MAIN_AI_SLOT_ID,
+      silent,
+    });
+    if (!gate.ok && gate.prompted) return;
+    try { await generateProjectFoundation(projectId); } catch (e) { setNotice(e instanceof Error ? e.message : '构思未完成。'); }
+  }
+  async function generateChapter(revise = false) {
+    const gate = await requestStorybookRuntime({
+      feature: revise ? 'AI 优化故事逻辑' : 'AI 编排分支章节',
+      action: 'ai',
+      slotId: STORYBOOK_MAIN_AI_SLOT_ID,
+    });
+    if (!gate.ok && gate.prompted) return;
+    try { await generateProjectChapter(projectId, revise); setTab('playtest'); } catch (e) { setNotice(e instanceof Error ? e.message : '章节未完成。'); }
+  }
   async function editDraft(field: keyof FoundationDraft, value: string) {
     try { await saveAndSet(current => current.foundationDraft ? ({
       ...current,
@@ -99,7 +118,15 @@ export function StudioProject({
       },
     }) : current); } catch (e) { setNotice(e instanceof Error ? e.message : '修改未能保存。'); }
   }
-  async function approveAndGenerate() { try { await approveProjectAndGenerate(projectId); setTab('playtest'); } catch (e) { setNotice(e instanceof Error ? e.message : '设定未能确认。'); } }
+  async function approveAndGenerate() {
+    const gate = await requestStorybookRuntime({
+      feature: '确认设定并生成故事分支',
+      action: 'ai',
+      slotId: STORYBOOK_MAIN_AI_SLOT_ID,
+    });
+    if (!gate.ok && gate.prompted) return;
+    try { await approveProjectAndGenerate(projectId); setTab('playtest'); } catch (e) { setNotice(e instanceof Error ? e.message : '设定未能确认。'); }
+  }
   async function prepare(): Promise<ImportedPackageRecord> {
     if (editor.session.getSnapshot().operation) throw new Error('请等当前修订完成后再导出。');
     const assertCurrent = captureStorybookWriteScope();

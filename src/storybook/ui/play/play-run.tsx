@@ -1,5 +1,11 @@
 import { ModelRecovery } from '../model-recovery.js';
 import { captureStorybookWriteScope } from '../../store/native-repository.js';
+import { guestTrialSession } from '../../store/guest-trial-session.js';
+import { STORYBOOK_MAIN_AI_SLOT_ID } from '../../../shell/ai/storybook-ai-requirements.js';
+import {
+  isStorybookConnected,
+  requestStorybookRuntime,
+} from '../../../shell/infra/storybook-nimi-client.js';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
@@ -42,12 +48,17 @@ export function PlayRun({
   runId,
   onExit,
   onOpenRun,
+  mode = 'personal',
 }: {
   runId: string;
   onExit: () => void;
   onOpenRun: (runId: string) => void;
+  mode?: 'guest' | 'personal';
 }) {
-  const [record, setRecord] = useState<RunRecord | null>(() => getRun(runId));
+  const isGuest = mode === 'guest';
+  const [record, setRecord] = useState<RunRecord | null>(() =>
+    isGuest ? guestTrialSession.getRun(runId) : getRun(runId),
+  );
   const [freeText, setFreeText] = useState('');
   const [notice, setNotice] = useState<ReactNode>(null);
   const [busy, setBusy] = useState(false);
@@ -58,7 +69,11 @@ export function PlayRun({
   const [showReading, setShowReading] = useState(false);
   const journal = useRef<HTMLDialogElement>(null);
   const storyRef = useRef<HTMLElement>(null);
-  const book = record ? getImportedPackage(record.packageId) : null;
+  const book = record
+    ? isGuest
+      ? guestTrialSession.getBook(record.packageId)
+      : getImportedPackage(record.packageId)
+    : null;
   const prepared = book?.package;
   const chapter = prepared?.playableChapters.find((c) => c.id === record?.run.chapterId);
   const node = chapter && record ? findNode(chapter, record.run.currentNodeId) : null;
@@ -77,7 +92,7 @@ export function PlayRun({
       <div className="sb-page sb-empty">
         <BookOpen size={30} />
         <h2>这本故事暂时无法打开。</h2>
-        <p>进度仍保存在主 Runtime，请重新导入完整故事文件。</p>
+        <p>{isGuest ? '请返回书架重新翻开试读故事。' : '进度仍保存在主 Runtime，请重新导入完整故事文件。'}</p>
         <button className="sb-primary" onClick={onExit}>
           返回书架
         </button>
@@ -95,7 +110,7 @@ export function PlayRun({
   );
   const ended = record.run.status === 'ended';
   const discovered = new Set(
-    listRuns(record.packageId)
+    (isGuest ? guestTrialSession.listRuns(record.packageId) : listRuns(record.packageId))
       .filter((r) => r.run.status === 'ended')
       .map((r) => r.run.endingId),
   );
@@ -121,6 +136,21 @@ export function PlayRun({
     busyRef.current = true;
     setBusy(true);
     try {
+      if (isGuest) {
+        const next = guestTrialSession.choose(record!.run.id, choice, new Date().toISOString());
+        setRecord(next);
+        setNotice(null);
+        setFreeText('');
+        setTalk(false);
+        return;
+      }
+      if (!isStorybookConnected()) {
+        const gate = await requestStorybookRuntime({ feature: '保存故事进度', action: 'storage' });
+        if (!gate.ok) {
+          if (!gate.prompted) setNotice('请先连接 Nimi，以保存故事进度。当前页面内容已保留。');
+          return;
+        }
+      }
       await persist(advanceStory(record!, chapter!, choice, new Date().toISOString()));
       setNotice(null);
       setFreeText('');
@@ -137,12 +167,49 @@ export function PlayRun({
     busyRef.current = true;
     setBusy(true);
     try {
+      if (isGuest) {
+        const fork = guestTrialSession.forkFromCheckpoint(record!.run.id, id, new Date().toISOString());
+        journal.current?.close();
+        onOpenRun(fork.run.id);
+        return;
+      }
+      if (!isStorybookConnected()) {
+        const gate = await requestStorybookRuntime({ feature: '保存新分支进度', action: 'storage' });
+        if (!gate.ok) {
+          if (!gate.prompted) setNotice('请先连接 Nimi，以保存新的分支进度。');
+          return;
+        }
+      }
       const fork = forkStory(record!, id, new Date().toISOString());
       await saveRun(fork);
       journal.current?.close();
       onOpenRun(fork.run.id);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : '暂时无法回到这条路。');
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }
+  async function restart() {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      if (isGuest) {
+        onOpenRun(guestTrialSession.startStory(book!.id).run.id);
+        return;
+      }
+      if (!isStorybookConnected()) {
+        const gate = await requestStorybookRuntime({ feature: '重新开始故事', action: 'storage' });
+        if (!gate.ok) {
+          if (!gate.prompted) setNotice('请先连接 Nimi，以重新开始并保存故事进度。');
+          return;
+        }
+      }
+      onOpenRun(await beginStory(book!));
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : '无法重新开始。');
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -155,6 +222,20 @@ export function PlayRun({
     setBusy(true);
     setNotice(null);
     try {
+      const gate = await requestStorybookRuntime({
+        feature: 'AI 即兴对话',
+        action: 'ai',
+        slotId: STORYBOOK_MAIN_AI_SLOT_ID,
+      });
+      if (!gate.ok) {
+        if (isGuest || gate.prompted) {
+          if (!gate.prompted) {
+            setNotice('连接 Nimi 并选择文字模型后即可使用 AI 即兴对话。故事分支仍可直接选择。');
+          }
+          return;
+        }
+      }
+      if (isGuest) return;
       const assertCurrent = captureStorybookWriteScope(); assertCurrent();
       const now = new Date().toISOString();
       const inputRecord = {
@@ -269,8 +350,9 @@ export function PlayRun({
       setBusy(false);
     }
   }
+  const previousCheckpoint = checkpoints.at(-1);
   return (
-    <div className={`sb-reader${night ? ' sb-reader--night' : ''}`}>
+    <div className={`sb-reader${night ? ' sb-reader--night' : ''}`} data-mode={mode}>
       <header className="sb-reader-bar">
         <button className="sb-quiet-button" onClick={onExit} disabled={busy}>
           <ArrowLeft size={17} />
@@ -281,6 +363,17 @@ export function PlayRun({
           {titleOf(book)}
         </span>
         <div className="sb-reader-tools">
+          {previousCheckpoint && (
+            <button
+              className="sb-quiet-button"
+              disabled={busy}
+              onClick={() => { void replay(previousCheckpoint.id); }}
+              data-testid="play-back-node"
+            >
+              <RotateCcw size={15} />
+              <span>回到上一幕</span>
+            </button>
+          )}
           <button
             className="sb-quiet-button"
             aria-expanded={showReading}
@@ -333,7 +426,15 @@ export function PlayRun({
               <small>YOUR STORY</small>
             </div>
           )}
-          <span className="sb-eyebrow">{ended ? 'THE END, FOR NOW' : 'YOU ARE IN THE STORY'}</span>
+          <span className="sb-eyebrow">
+            {isGuest
+              ? ended
+                ? '试读结局 · PUBLIC TRIAL'
+                : '公开试读 · 内置分支短篇'
+              : ended
+                ? 'THE END, FOR NOW'
+                : 'YOU ARE IN THE STORY'}
+          </span>
           <h2>{titleOf(book)}</h2>
           <p>{prepared.presentation?.playerRole}</p>
           <div className="sb-story-tags">
@@ -353,8 +454,17 @@ export function PlayRun({
               </div>
             ))}
             <p>
-              <Check size={13} />
-              进度已自动保存
+              {isGuest ? (
+                <>
+                  <BookOpen size={13} />
+                  公开试读 · 进度仅保留在当前页面
+                </>
+              ) : (
+                <>
+                  <Check size={13} />
+                  进度已自动保存
+                </>
+              )}
             </p>
           </div>
         </aside>
@@ -422,13 +532,8 @@ export function PlayRun({
                 </button>
                 <button
                   className="sb-quiet-button"
-                  onClick={async () => {
-                    try {
-                      onOpenRun(await beginStory(book));
-                    } catch (e) {
-                      setNotice(e instanceof Error ? e.message : '无法重新开始。');
-                    }
-                  }}
+                  disabled={busy}
+                  onClick={() => { void restart(); }}
                 >
                   <RotateCcw size={15} />
                   重新开始
@@ -447,7 +552,7 @@ export function PlayRun({
                     key={choice.id}
                     className="sb-choice-btn"
                     disabled={busy}
-                    onClick={() => choose(choice)}
+                    onClick={() => { void choose(choice); }}
                   >
                     <span className="sb-choice-number">{String(i + 1).padStart(2, '0')}</span>
                     <span>{choice.label}</span>
@@ -484,7 +589,11 @@ export function PlayRun({
                       placeholder="问一个选项里没有的问题，或者说句心里话…"
                     />
                     <div>
-                      <small>角色会回应你。故事仍由上方的选择推进。</small>
+                      <small>
+                        {isGuest
+                          ? 'AI 即兴对话需要连接 Nimi 与文字模型；故事分支可直接选择。'
+                          : '角色会回应你。故事仍由上方的选择推进。'}
+                      </small>
                       <button
                         type="submit"
                         aria-label="发送对话"
@@ -536,7 +645,11 @@ export function PlayRun({
             <X size={20} />
           </button>
         </div>
-        <p className="sb-muted">回到某个选择，走一条新的路。原来的经历会留在「我的足迹」。</p>
+        <p className="sb-muted">
+          {isGuest
+            ? '回到某个选择，走一条新的路。当前试读路线会留在本次浏览的「我的足迹」。'
+            : '回到某个选择，走一条新的路。原来的经历会留在「我的足迹」。'}
+        </p>
         <div className="sb-timeline">
           {checkpoints.map((point, i) => (
             <div className="sb-timeline-step" key={point.id}>
@@ -549,7 +662,7 @@ export function PlayRun({
                 <button
                   className="sb-quiet-button"
                   disabled={busy}
-                  onClick={() => replay(point.id)}
+                  onClick={() => { void replay(point.id); }}
                 >
                   从这里走另一条路
                   <ArrowRight size={14} />

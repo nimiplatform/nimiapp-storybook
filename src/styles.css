@@ -744,6 +744,18 @@ button:disabled:hover {
 .sb-notice .sb-quiet-button {
   color: #806129;
 }
+.sb-trial-handoff {
+  margin: 20px 28px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sb-trial-handoff-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
 .sb-muted {
   color: #5d6954;
   font-size: 12px;

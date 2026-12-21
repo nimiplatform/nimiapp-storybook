@@ -10,6 +10,8 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const { version } = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
 const manifestSource = parse(readFileSync(path.join(root, 'nimi.app.yaml'), 'utf8'));
 
+const storefrontLocales = manifestSource.metadata.storefront.locales;
+
 const EXPECTED_WEB_BUNDLE_MANIFEST = {
   format: 'nimi.web-bundle/v1',
   app_id: 'nimi.storybook',
@@ -23,7 +25,7 @@ const EXPECTED_WEB_BUNDLE_MANIFEST = {
   entry: 'index.html',
   carriers: ['managed-web', 'web'],
   surface_tone: 'light',
-  access_mode: 'auth-required',
+  access_mode: 'guest-preview',
   app_access: ['runtime.consume'],
   ai_slots: [
     {
@@ -40,13 +42,23 @@ const EXPECTED_WEB_BUNDLE_MANIFEST = {
     appId: 'nimi.storybook',
     slug: 'storybook',
     description: manifestSource.locales.en.summary,
+    tagline: storefrontLocales.en.tagline,
+    highlights: storefrontLocales.en.highlights.map(({ title, description }) => ({ title, description })),
+    locales: {
+      zh: {
+        displayName: manifestSource.locales.zh.display_name,
+        description: manifestSource.locales.zh.summary,
+        tagline: storefrontLocales.zh.tagline,
+        highlights: storefrontLocales.zh.highlights.map(({ title, description }) => ({ title, description })),
+      },
+    },
     iconUrl: `/_releases/${version}/app-icon.png`,
     introductionUrl: `https://nimi.ai/apps/${manifestSource.public_slug}`,
     displayName: 'Storybook',
     clientId: 'nimi.storybook.web',
     officialWebBaseUrl: 'https://nimi.ai',
     realmEnvironmentId: 'production',
-    accessMode: 'auth-required',
+    accessMode: 'guest-preview',
     surfaceTone: 'light',
     aiSlots: [
       {

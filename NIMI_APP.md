@@ -6,9 +6,10 @@ Choose a story from the shelf and follow a branch. Import character cards and lo
 
 ## Getting Started & Connecting to Nimi
 
+- **Guest Trial Reading (Hosted Web)**: Open Storybook from the [Nimi App Storefront](https://nimi.ai/apps/storybook) or [storybook.nimi.xyz](https://storybook.nimi.xyz/) to start reading the three built-in branching short stories right away with no login wall or AI model required. You can read passages, choose branches, step back to the previous scene, and explore endings; guest trial progress stays only in the current page session.
+- **Signing In & Connecting Your Primary PC**: Sign in via Nimi Center and connect to your primary PC's Runtime whenever you want to save personal footprints, import Character Card V2 / Storybook works / Lorebooks, use AI improvisation, or write and adapt stories in **Studio**. On first connection from this Web origin, review and approve the source once in Nimi Home on your primary PC (**Settings → Account Security → Remote access**). If you sign in after guest trial reading, you can either continue with your personal shelf or save the trial run as a new footprint without overwriting existing saves.
 - **Desktop App**: Open Storybook from the Nimi Home app library. It automatically uses your active Nimi Home account.
-- **Hosted Web**: Open Storybook from the [Nimi App Storefront](https://nimi.ai/apps/storybook) or [storybook.nimi.xyz](https://storybook.nimi.xyz/), sign in via the official Nimi account page, and connect to your primary PC's Runtime. On first connection from this Web origin, review and approve the source once in Nimi Home on your primary PC (**Settings → Account Security → Remote access**).
-- **Host PC & AI Model Setup**: Keep Nimi Home and Runtime running on your primary PC. You can read authored branches without a model once the story loads. For character chat, improvisation or adaptation, open AI Models in Nimi Center and choose a text model. Save before signing out.
+- **Host PC & AI Model Setup**: Keep Nimi Home and Runtime running on your primary PC for personal storage and AI features. Authored branches remain readable without a model; for character chat, improvisation, or Studio adaptation, open AI Models in Nimi Center and choose a text model. Save before signing out.
 
 ---
 
@@ -23,7 +24,7 @@ Choose a story from the shelf and follow a branch. Import character cards and lo
 - **Direct Character Card Play**: Plain Character Card V2 files support immediate open-ended conversation and alternate greetings without requiring chapters or a Storybook Bible.
 
 ### 3. Timeline Forking, Reading Comfort & Endings
-- **Rewind & Branch**: Open **My Storyline** in the reader header to review every checkpoint you passed and fork onto an alternate path; earlier journeys remain saved under **My Footprints**.
+- **Step Back, Rewind & Branch**: Use **Step Back** (回到上一幕) to return to the previous scene, or open **My Storyline** in the reader header to review every checkpoint you passed and fork onto an alternate path; earlier journeys remain saved under **My Footprints** (or the current page session during guest trial reading).
 - **Reading Controls**: Use the `Aa` control to adjust font size and toggle Day / Night reading mode. How choices affect variables, relationships, or endings depends on each work's authored rules.
 
 ---

@@ -1,4 +1,9 @@
 import { ModelRecovery } from '../model-recovery.js';
+import { STORYBOOK_MAIN_AI_SLOT_ID } from '../../../shell/ai/storybook-ai-requirements.js';
+import {
+  isStorybookConnected,
+  requestStorybookRuntime,
+} from '../../../shell/infra/storybook-nimi-client.js';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUp, Check, ChevronDown, Clock3, Feather, LoaderCircle, MessageCircle, RotateCcw, Sparkles, X } from 'lucide-react';
 import { getExperienceRun } from '../../store/storybook-store.js';
@@ -63,11 +68,25 @@ export function ExperiencePlay({ runId, onBack, onFork }: { runId: string; onBac
   async function send() {
     if (!input.trim() || busy || stalled || !run) return;
     setError('');
+    const gate = await requestStorybookRuntime({
+      feature: '角色对话',
+      action: 'ai',
+      slotId: STORYBOOK_MAIN_AI_SLOT_ID,
+    });
+    if (!gate.ok && gate.prompted) return;
     try { await runExperienceGeneration(run.id, { message: draft.session.getSnapshot().value }); }
     catch (e) { setError(e instanceof Error ? e.message : '发送失败。输入仍保留在这里。'); }
   }
   async function generate(task: GenerationTask) {
     if (busy || stalled || savingRef.current) return;
+    if (task.capability === 'text.generate' && !hasUsableFallback(task, work)) {
+      const gate = await requestStorybookRuntime({
+        feature: task.label,
+        action: 'ai',
+        slotId: STORYBOOK_MAIN_AI_SLOT_ID,
+      });
+      if (!gate.ok && gate.prompted) return;
+    }
     savingRef.current = true; setSaving(true);
     setError('');
     try { await runExperienceGeneration(runId, { taskId: task.id }); }
@@ -108,7 +127,7 @@ export function ExperiencePlay({ runId, onBack, onFork }: { runId: string; onBac
           return <div className="sb-experience-task" key={task.id}><div className="sb-task-heading"><span><Sparkles size={16} /><strong>{task.label}</strong></span><button className="sb-quiet-button" disabled={busy || stalled || fixedUnavailable || (succeeded && task.reuse !== 'never')} onClick={() => { void generate(task); }}>{waiting ? <LoaderCircle size={14} className="sb-spin" /> : succeeded && task.reuse !== 'never' ? <Check size={14} /> : <Sparkles size={14} />}{waiting ? '正在生成' : succeeded ? task.reuse === 'never' ? '再生成一次' : '已生成' : fixedUnavailable ? showFallback ? '作者预置' : '暂不支持' : showFallback ? '查看作者内容' : attempt ? '重试' : '生成'}</button></div>{(attempt?.message || unsupported) && <p className="sb-muted">{attempt?.message || unsupported}{hasUsableFallback(task, work) ? ' · 以下是作者提供的替代内容。' : ''}</p>}<ModelRecovery reason={attempt?.reason} />{succeeded ? Object.values(attempt.outputs).map((parts, i) => <ExperienceContent key={i} parts={parts} expand={false} work={work} run={run} char={name} user={run.playerName} />) : attempt && !waiting && hasUsableFallback(task, work) ? <ExperienceContent parts={task.fallback!} work={work} run={run} char={name} user={run.playerName} /> : null}</div>;
         })}</section>}
         {required.length > 0 && <p className="sb-notice">先完成「{required.map(t => t.label).join('、')}」，就能继续。</p>}
-        {choices.length > 0 && <div className="sb-experience-choices" aria-label="当前选择">{choices.map(choice => <button key={choice.id} disabled={busy || stalled || required.length > 0} onClick={() => { try { persist(current => chooseExperience(current, choice.id, new Date().toISOString())); } catch (e) { setError(e instanceof Error ? e.message : '选择不可用。'); } }}><span>{substitute(choice.label, name, run.playerName)}</span><ArrowUp size={17} /></button>)}</div>}
+        {choices.length > 0 && <div className="sb-experience-choices" aria-label="当前选择">{choices.map(choice => <button key={choice.id} disabled={busy || stalled || required.length > 0} onClick={() => { if (!isStorybookConnected()) { void requestStorybookRuntime({ feature: '保存经历选择', action: 'storage' }).then(gate => { if (!gate.ok && !gate.prompted) setError('请先连接 Nimi，以保存经历选择。'); }); return; } try { persist(current => chooseExperience(current, choice.id, new Date().toISOString())); } catch (e) { setError(e instanceof Error ? e.message : '选择不可用。'); } }}><span>{substitute(choice.label, name, run.playerName)}</span><ArrowUp size={17} /></button>)}</div>}
         {node?.end && <div className="sb-experience-ending"><span>这一幕，在这里落下帷幕</span><h2>{node.title || '故事未必只有这一种可能。'}</h2>{run.checkpoints.length > 0 && <button className="sb-quiet-button" onClick={() => setHistory(true)}><RotateCcw size={15} />回到某个选择，再走一次</button>}</div>}
         {draft.status === 'error' && <div className="sb-notice" role="alert"><p>输入框的修改尚未保存到主 Runtime。{draft.error}</p><button className="sb-quiet-button" onClick={() => { void draft.session.flush().catch(() => undefined); }}>重试保存输入</button></div>}
         {error && <p className="sb-notice" role="alert">{error}</p>}
