@@ -58,7 +58,7 @@ export function StorybookApp({ mode = 'personal' }: { mode?: 'guest' | 'personal
   const [adoptingTrial, setAdoptingTrial] = useState(false);
   const [trialHandoffError, setTrialHandoffError] = useState('');
   const { snapshot } = useStorybookShell();
-  const scope = snapshot.runtime.status === 'connected' ? snapshot.runtime.scope : undefined;
+  const scope = snapshot.view?.scope;
   const storage = useMemo(
     () => (!isGuest && scope ? createStorybookFileBackend() : undefined),
     [isGuest, scope],

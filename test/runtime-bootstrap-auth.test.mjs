@@ -93,7 +93,7 @@ test('active source contains no app registration, credential custody, self-autho
 
 test('authenticated Storybook uses the admitted protected text and AIConfig carrier with main slot selection', () => {
   assert.match(RUNTIME_PLATFORM_SOURCE, /status: 'ready'/);
-  assert.match(RUNTIME_PLATFORM_SOURCE, /state\.runtime\.scope\.client/);
+  assert.match(RUNTIME_PLATFORM_SOURCE, /state\.view\.scope\.client/);
   assert.match(RUNTIME_AI_SOURCE, /client\.ai\.scenario\.execute/);
   assert.match(RUNTIME_AI_SOURCE, /selection:\s*\{\s*slotId:\s*STORYBOOK_MAIN_AI_SLOT_ID,\s*expectedRevision:\s*snapshot\.revision\s*\}/);
   assert.match(RUNTIME_AI_SOURCE, /loadStorybookAIConfig\(client\.aiConfig\)/);

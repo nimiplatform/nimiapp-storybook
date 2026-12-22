@@ -26,7 +26,7 @@ export type StorybookRuntimePlatformProjection =
 // @nimi-authority: rule.storybook.runtime-ai.r001
 export async function getRuntimePlatformProjection(): Promise<StorybookRuntimePlatformProjection> {
   const state = getStorybookShellSnapshot();
-  if (state.runtime.status !== 'connected') {
+  if (!state.view?.scope) {
     return {
       status: 'action-required',
       mode: 'nimi-app-shell',
@@ -38,7 +38,7 @@ export async function getRuntimePlatformProjection(): Promise<StorybookRuntimePl
   return {
     status: 'ready',
     mode: 'nimi-app-shell',
-    client: state.runtime.scope.client,
+    client: state.view.scope.client,
     auth: { state: 'ready', source: 'nimi-app-shell' },
   };
 }

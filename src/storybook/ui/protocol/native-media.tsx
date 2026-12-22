@@ -7,7 +7,7 @@ import { safeMediaUri } from '../../engine/protocol/validate.js';
 export function useMediaUrl(uri?: string): { url?: string; error?: string; reload: () => void; native: boolean } {
   const { snapshot } = useStorybookShell();
   const lastConnection = useRef<string | undefined>(undefined);
-  if (snapshot.runtime.status === 'connected') lastConnection.current = snapshot.runtime.scope.viewKey;
+  if (snapshot.view?.scope) lastConnection.current = snapshot.view.scope.viewKey;
   const connectionKey = lastConnection.current;
   const [revision, setRevision] = useState(0);
   const reload = useCallback(() => setRevision(value => value + 1), []);

@@ -4,12 +4,10 @@ import {
   getNimiShell,
   waitForNimiShell,
   type NimiShellElement,
-  type NimiShellEvents,
 } from '@nimiplatform/app-shell';
 import { NimiThemeProvider, NimiToaster, TooltipProvider } from '@nimiplatform/kit/ui';
 import {
   bindStorybookShell,
-  markStorybookShellRevoked,
   notifyStorybookShellChanged,
   storybookViewKey,
 } from './infra/storybook-nimi-client.js';
@@ -37,38 +35,15 @@ export function mountStorybook(fileDelivery: StorybookFileDelivery) {
   let boundShell: NimiShellElement | null = null;
   const controller = new AbortController();
 
-  const project = (shell: NimiShellElement, event?: Event) => {
+  const project = (shell: NimiShellElement) => {
     const state = shell.snapshot;
-    const scopeDetail = event?.type === 'nimi:scope-change'
-      ? (event as NimiShellEvents['nimi:scope-change']).detail
-      : undefined;
-    const explicitSignOut = !state.pendingRevocation && (
-      scopeDetail?.reason === 'signed-out'
-      || (state.identity.status === 'signed-out'
-        && state.runtime.status === 'disconnected'
-        && state.runtime.reason === 'signed-out')
-    );
-    if (event?.type === 'nimi:revoked' || scopeDetail?.reason === 'revoked') {
-      markStorybookShellRevoked(true);
-    } else if ((state.runtime.status === 'connected' || explicitSignOut) && !state.pendingRevocation) {
-      markStorybookShellRevoked(false);
-    }
-    const nextViewKey = storybookViewKey(shell);
-    const nextConnection = state.runtime.status === 'connected' ? state.runtime.scope.viewKey : undefined;
-    const hardReset = event?.type === 'nimi:revoked'
-      || (scopeDetail !== undefined
-        && scopeDetail.retained === false
-        && (
-          scopeDetail.reason === 'signed-out'
-          || scopeDetail.reason === 'revoked'
-          || scopeDetail.reason === 'session-changed'
-        ));
-    if (hardReset || viewKey !== nextViewKey) {
-      const leavingPrivateView = viewKey !== undefined;
+    const nextViewKey = storybookViewKey(state);
+    const nextConnection = state.view?.scope?.viewKey;
+    if (state.revoked || viewKey !== nextViewKey) {
       resetStorybookStore();
       resetStorybookEditors();
       resetStorybookExperiences();
-      if (hardReset || leavingPrivateView) {
+      if (state.revoked || viewKey !== undefined) {
         resetGuestTrialSession();
       }
     } else if (connectionKey !== nextConnection) {
@@ -79,8 +54,8 @@ export function mountStorybook(fileDelivery: StorybookFileDelivery) {
     notifyStorybookShellChanged();
   };
 
-  const handleShellEvent = (event: Event) => {
-    if (!disposed && boundShell) project(boundShell, event);
+  const handleShellEvent = () => {
+    if (!disposed && boundShell) project(boundShell);
   };
 
   const attachShell = (shell: NimiShellElement) => {

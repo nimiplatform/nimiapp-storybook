@@ -45,7 +45,8 @@ test('slot changes and retained recovery preserve the editor, while source, iden
     shell.snapshot = {
       identity: identity ? { status: 'signed-in', viewKey: identity } : { status: 'signed-out' },
       runtime: scope ? { status: 'connected', scope } : { status: 'disconnected' },
-      webView: viewKey ? { viewKey, scope } : null,
+      revoked: false,
+      view: viewKey ? { viewKey, scope } : null,
     };
     shell.dispatchEvent(new Event('nimi:state-change'));
   }

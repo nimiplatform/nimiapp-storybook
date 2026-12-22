@@ -88,19 +88,19 @@ function createMockShell(carrier = 'hosted-web') {
       runtime: { status: 'disconnected' },
       busy: 'none',
       issue: null,
-      pendingRevocation: false,
-      webView: null,
+      revoked: false,
+      view: null,
     },
     get scope() {
-      return this.snapshot.runtime.status === 'connected' ? this.snapshot.runtime.scope : null;
+      return this.snapshot.view?.scope ?? null;
     },
     openCenter(target) {
       openCenterCalls.push(target);
     },
     requireRuntime(options = {}) {
       requireCalls.push(options);
-      const { identity, runtime, pendingRevocation } = this.snapshot;
-      if (pendingRevocation) {
+      const { identity, view, revoked } = this.snapshot;
+      if (revoked) {
         return {
           ok: false,
           reason: 'revoked',
@@ -109,8 +109,8 @@ function createMockShell(carrier = 'hosted-web') {
           ...(options.slotId ? { slotId: options.slotId } : {}),
         };
       }
-      if (identity.status === 'signed-in' && runtime.status === 'connected' && !runtime.scope.signal.aborted) {
-        return { ok: true, scope: runtime.scope };
+      if (view?.scope && !view.scope.signal.aborted) {
+        return { ok: true, scope: view.scope };
       }
       if (!options.silent) {
         openCenterCalls.push({ section: 'account', prompt: options });
@@ -235,16 +235,17 @@ test('login/connect preserves guest trial handoff and never silently overwrites 
 
   // User signs in and connects: guest trial progress survives the guest -> signed-in transition.
   const controller = new AbortController();
+  const scope = { viewKey: 'conn-1', signal: controller.signal, client: {}, features: {} };
   shell.snapshot = {
     identity: { status: 'signed-in', viewKey: 'alice', signal: controller.signal, user: null },
     runtime: {
       status: 'connected',
-      scope: { viewKey: 'conn-1', signal: controller.signal, client: {}, features: {} },
+      scope,
     },
     busy: 'none',
     issue: null,
-    pendingRevocation: false,
-    webView: { viewKey: 'view-1', scope: null },
+    revoked: false,
+    view: { viewKey: 'view-1', scope },
   };
   shell.dispatchEvent(new Event('nimi:state-change'));
 
@@ -326,8 +327,8 @@ test('on-demand runtime cancel and transient disconnect (retained: true) do not 
     runtime: { status: 'connected', scope: scope1 },
     busy: 'none',
     issue: null,
-    pendingRevocation: false,
-    webView: { viewKey: 'view-1', scope: scope1 },
+    revoked: false,
+    view: { viewKey: 'view-1', scope: scope1 },
   };
   shell.dispatchEvent(
     new CustomEvent('nimi:scope-change', {
@@ -348,15 +349,15 @@ test('on-demand runtime cancel and transient disconnect (retained: true) do not 
   );
   await studioEditor.update(() => '{"title":"Saved Before Drop"}');
 
-  // Simulate transient disconnect with retained: true (webView stays 'view-1').
+  // Simulate transient disconnect with retained: true (view stays 'view-1').
   controller1.abort();
   shell.snapshot = {
     identity: { status: 'signed-in', viewKey: 'alice', signal: new AbortController().signal, user: null },
     runtime: { status: 'disconnected' },
     busy: 'none',
     issue: null,
-    pendingRevocation: false,
-    webView: { viewKey: 'view-1', scope: null },
+    revoked: false,
+    view: { viewKey: 'view-1', scope: null },
   };
   shell.dispatchEvent(
     new CustomEvent('nimi:scope-change', {
@@ -382,7 +383,7 @@ test('on-demand runtime cancel and transient disconnect (retained: true) do not 
   assert.equal(api.getRun(personalRun.run.id)?.run.currentNodeId, personalRun.run.currentNodeId);
   assert.equal(api.getRun(personalRun.run.id)?.checkpoints?.length, 0);
 
-  // Reconnect on the same retained webView: Studio unsaved edit is still intact, and one advance advances once.
+  // Reconnect on the same retained view: Studio unsaved edit is still intact, and one advance advances once.
   const controller2 = new AbortController();
   const scope2 = { viewKey: 'conn-2', signal: controller2.signal, client: {}, features: {} };
   shell.snapshot = {
@@ -390,8 +391,8 @@ test('on-demand runtime cancel and transient disconnect (retained: true) do not 
     runtime: { status: 'connected', scope: scope2 },
     busy: 'none',
     issue: null,
-    pendingRevocation: false,
-    webView: { viewKey: 'view-1', scope: scope2 },
+    revoked: false,
+    view: { viewKey: 'view-1', scope: scope2 },
   };
   shell.dispatchEvent(
     new CustomEvent('nimi:scope-change', {
@@ -435,8 +436,8 @@ test('sign-out, revoke, and account switch (retained: false) cleanly clear priva
       runtime: { status: 'connected', scope },
       busy: 'none',
       issue: null,
-      pendingRevocation: false,
-      webView: { viewKey, scope },
+      revoked: false,
+      view: { viewKey, scope },
     };
     shell.dispatchEvent(
       new CustomEvent('nimi:scope-change', {
@@ -460,8 +461,8 @@ test('sign-out, revoke, and account switch (retained: false) cleanly clear priva
     runtime: { status: 'disconnected', reason: 'signed-out' },
     busy: 'none',
     issue: null,
-    pendingRevocation: false,
-    webView: null,
+    revoked: false,
+    view: null,
   };
   shell.dispatchEvent(
     new CustomEvent('nimi:scope-change', {
@@ -487,12 +488,12 @@ test('sign-out, revoke, and account switch (retained: false) cleanly clear priva
     runtime: { status: 'disconnected' },
     busy: 'none',
     issue: { area: 'runtime', message: 'Revoked', reasonCode: 'SESSION_REVOKED' },
-    pendingRevocation: true,
-    webView: null,
+    revoked: true,
+    view: null,
   };
   shell.dispatchEvent(new CustomEvent('nimi:revoked', { detail: { reasonCode: 'SESSION_REVOKED' } }));
   assert.equal(api.getStorybookShellView().viewKey, undefined);
-  assert.equal(api.getStorybookShellView().revoked, true);
+  assert.equal(api.getStorybookShellView().snapshot.revoked, true);
   assert.equal(api.isStorybookStoreReady(), false);
   assert.equal(renderToStaticMarkup(createElement(api.ProductArea)), '');
 
@@ -502,4 +503,16 @@ test('sign-out, revoke, and account switch (retained: false) cleanly clear priva
   await connectAccount('bob', 'view-b1', 'conn-b1');
   assert.equal(api.getStorybookShellView().viewKey, JSON.stringify(['bob', 'view-b1']));
   assert.equal(api.getWorkDraft('alice-only'), null);
+});
+
+test('a pre-existing revocation hides the guest shelf on first mount, until the shell clears it', t => {
+  const { shell } = createMockShell('managed-web');
+  shell.snapshot = { ...shell.snapshot, revoked: true };
+  globalThis.document = { querySelector: () => shell, getElementById: () => ({}) };
+  const unmount = api.mountStorybook(async () => {});
+  t.after(() => { unmount(); delete globalThis.document; });
+  assert.equal(renderToStaticMarkup(createElement(api.ProductArea)), '');
+  shell.snapshot = { ...shell.snapshot, revoked: false };
+  shell.dispatchEvent(new Event('nimi:state-change'));
+  assert.match(renderToStaticMarkup(createElement(api.ProductArea)), /data-mode="guest"/);
 });
